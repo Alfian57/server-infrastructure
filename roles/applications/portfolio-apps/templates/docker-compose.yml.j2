@@ -83,6 +83,27 @@ services:
 {% if portfolio_app.command is defined %}
     command: sh -c "{{ portfolio_app.command }}"
 {% endif %}
+{% if portfolio_app.worker_command is defined %}
+  {{ app_name }}-worker:
+    image: {{ app_image }}
+    container_name: {{ app_name }}-worker
+{% if app_env_template | length > 0 and app_use_env_file | bool %}
+    env_file:
+      - .env
+{% endif %}
+    command: {{ portfolio_app.worker_command | to_json }}
+    restart: unless-stopped
+{% if app_volumes | length > 0 %}
+    volumes:
+{% for volume in app_volumes %}
+      - {{ volume }}
+{% endfor %}
+{% endif %}
+    networks:
+{% for network in app_networks %}
+      - {{ network }}
+{% endfor %}
+{% endif %}
 
 networks:
 {% for network in app_networks %}

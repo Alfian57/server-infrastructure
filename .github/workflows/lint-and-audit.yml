@@ -10,6 +10,7 @@ permissions:
   contents: read
 jobs:
   validate:
+    name: Lint, Syntax & Catalog Audit
     runs-on: ubuntu-latest
     env:
       VAULT_PASSWORD: ${{ secrets.ANSIBLE_VAULT_PASSWORD }}

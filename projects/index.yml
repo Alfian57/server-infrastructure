@@ -13,6 +13,7 @@ applications:
   guardian-lab: lomba
   guardian-lab-ai: lomba
   peat-guard: lomba
+  vector-web: lomba
   aldera-tech: alderatech
   aldera-tech-staging: alderatech
   location-based-presence-web: alderatech
