@@ -239,7 +239,7 @@ class DatabaseResetTests(unittest.TestCase):
 
     def test_production_status_blocks_reset_before_database_queries(self):
         with mock.patch.object(resources.db,'database_exists') as exists:
-            with self.assertRaisesRegex(ValueError,'production is false'):
+            with self.assertRaisesRegex(ValueError,'DESTROY_DATA=yes confirmation'):
                 resources.db.preflight_reset(self.app(production=True))
         exists.assert_not_called()
 
