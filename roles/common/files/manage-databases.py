@@ -84,9 +84,9 @@ def active_sessions(engine,database):
     return int(mysql(sql).stdout.strip() or '0')
 
 
-def preflight_reset(app):
-    if app.get('production') is not False:
-        raise ValueError('Database reset is allowed only when production is false')
+def preflight_reset(app,confirm_destroy_data='no'):
+    if app.get('production') is not False and confirm_destroy_data != 'yes':
+        raise ValueError('Database reset of a production application requires explicit DESTROY_DATA=yes confirmation')
     if not app.get('enabled',True):
         raise ValueError('Database reset is limited to enabled applications')
     name=app.get('name','')
@@ -138,9 +138,9 @@ def preflight_reset(app):
     return {'application':name,'owned':owned,'exists':exists_by_key}
 
 
-def reset_application(app):
+def reset_application(app,confirm_destroy_data='no'):
     """Preflight a single app's databases, then drop only its exclusive claims."""
-    plan=preflight_reset(app)
+    plan=preflight_reset(app,confirm_destroy_data)
     state=read_state()
     for engine,database in plan['owned']:
         key=engine+':'+database
@@ -220,8 +220,8 @@ if __name__=='__main__':
     try:
         payload=json.load(sys.stdin)
         operation=payload.get('operation','provision')
-        if operation=='validate-reset':result=preflight_reset(payload['application'])
-        elif operation=='reset':result=reset_application(payload['application'])
+        if operation=='validate-reset':result=preflight_reset(payload['application'],payload.get('confirm_destroy_data','no'))
+        elif operation=='reset':result=reset_application(payload['application'],payload.get('confirm_destroy_data','no'))
         elif operation=='provision':result=provision(payload['applications'])
         else:raise ValueError('Unsupported database operation')
         print(json.dumps(result))

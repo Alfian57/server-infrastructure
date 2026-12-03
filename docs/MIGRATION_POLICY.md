@@ -4,7 +4,7 @@ The `production` boolean in each application catalog entry is the source of trut
 
 Production deploys use forward-only migrations by default. A normal deploy never resets a database based only on the `production` value. For an enabled application with `production: false`, use `make infra ACTION=reset-db APP=<app>` when a disposable database must be recreated. That explicit action checks ownership, drops only the application's recorded database claims, provisions the catalog targets, then deploys the selected application to apply schema setup and available seeders.
 
-`ACTION=reset-db` refuses production applications, disabled applications, applications without declared databases, shared/system databases, and existing databases without a verified owner. It does not remove application volumes or shared database services. Production database resets require an owner-approved operational path outside this action.
+`ACTION=reset-db` requires explicit `DESTROY_DATA=yes` for production applications. It also refuses disabled applications, applications without declared databases, shared/system databases, existing databases without a verified owner, and databases with active connections. After preflight it stops only the selected application's containers, recreates only databases owned by that application, then deploys migrations and available seeders. It does not remove application volumes or shared database services. Production resets must be explicitly requested by the owner.
 
 For an app that explicitly catalogs `allow_remote_demo_seed_on_reset: true`, the reset action passes `PEATGUARD_ALLOW_REMOTE_DEMO_SEED=1` only to that app's one Prisma seed process. The app must still be `production: false`; the seed must restrict its connection to the app's Compose PostgreSQL host. Keep this flag out of persistent container environments.
 
@@ -21,7 +21,7 @@ For an app that explicitly catalogs `allow_remote_demo_seed_on_reset: true`, the
 
 - Use `migrate up` / `php artisan migrate` / `prisma migrate deploy` for normal deploys.
 - Do not run `migrate down` automatically during deploy. If a rollback needs schema changes, make a new forward migration that restores compatibility.
-- Use `migrate:fresh`, `migrate fresh`, or destructive SQL only through the explicit `reset-db` action for an enabled `production: false` application, or through a separately owner-approved production procedure.
+- Use `migrate:fresh`, `migrate fresh`, or destructive SQL only through the explicit `reset-db` action. Production applications require owner approval and `DESTROY_DATA=yes`.
 - Seeders should be idempotent before they are allowed to run repeatedly with `seed_on: always`.
 - `reset-db` runs the application's available seeder once after database recreation, even when normal deployments do not seed.
 - Demo/reference data seeders should generally use `seed_on: fresh` so normal deployments seed only a new database.
