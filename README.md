@@ -19,11 +19,12 @@ make infra ACTION=list GROUP=uty
 make infra ACTION=plan GROUP=uty
 make infra ACTION=deploy GROUP=lomba APP=guardian-lab
 make infra ACTION=check APP=sistertika-uty-api
+make infra ACTION=reset-db APP=vector-web DESTROY_DATA=yes
 make infra ACTION=platform SERVICE=postgres
 make infra ACTION=decommission DESTROY_DATA=yes
 ```
 
-Semua operasi operator menggunakan bentuk `make infra ACTION=...`. Tanpa `ACTION`, perintah menampilkan bantuan. Deployment harus menyebut `GROUP` atau `APP`; tidak ada default deploy-all. Aksi `all`, `rollout`, dan `resume-rollout` tersedia untuk operasi eksplisit. Operasi yang dapat menghapus data tetap memerlukan `DESTROY_DATA=yes`.
+Semua operasi operator menggunakan bentuk `make infra ACTION=...`. Tanpa `ACTION`, perintah menampilkan bantuan. Deployment harus menyebut `GROUP` atau `APP`; tidak ada default deploy-all. Aksi `all`, `rollout`, dan `resume-rollout` tersedia untuk operasi eksplisit. Reset database production hanya berjalan dengan `DESTROY_DATA=yes`; reset tetap memverifikasi ownership database dan menolak koneksi aktif sebelum menghentikan container aplikasi.
 
 Daftar aksi, termasuk bootstrap SSH, security-hardening, pemeriksaan, sinkronisasi, dan operasi platform, tersedia lewat `make infra ACTION=help`. Playbook dan perintah Ansible langsung adalah detail internal dispatcher, bukan antarmuka operator.
 

@@ -43,9 +43,10 @@ class InfraDispatchTests(unittest.TestCase):
         infra.validate_options(selected)
         self.assertEqual(infra.command_for(selected)[-3:], ["reset-db", "--app", "sistertika-uty-api"])
 
-    def test_reset_db_does_not_accept_redundant_destroy_flag(self) -> None:
-        with self.assertRaisesRegex(ValueError, "does not accept: DESTROY_DATA"):
-            infra.validate_options(options(action="reset-db", app="pui", destroy_data="yes"))
+    def test_reset_db_explicit_destroy_confirmation_maps_to_internal_flag(self) -> None:
+        selected = options(action="reset-db", app="vector-web", destroy_data="yes")
+        infra.validate_options(selected)
+        self.assertEqual(infra.command_for(selected)[-4:], ["reset-db", "--app", "vector-web", "--destroy-data"])
 
     def test_destructive_operation_requires_explicit_confirmation(self) -> None:
         with self.assertRaisesRegex(ValueError, "DESTROY_DATA=yes"):

@@ -51,9 +51,11 @@ def validate_options(options: dict[str, str]) -> None:
 
     group, app, service = options["group"], options["app"], options["service"]
     destroy = options["destroy_data"]
+    if destroy and destroy.lower() != "yes":
+        raise ValueError("DESTROY_DATA accepts only yes")
     allowed = {
         "help": set(), "list": {"group", "app"}, "plan": {"group", "app"},
-        "deploy": {"group", "app"}, "reset-db": {"group", "app"},
+        "deploy": {"group", "app"}, "reset-db": {"group", "app", "destroy_data"},
         "check": {"group", "app"}, "dns": {"group", "app"},
         "all": set(), "platform": {"service"}, "preflight": set(), "helpers": set(),
         "decommission": {"destroy_data"}, "consolidate": {"destroy_data"},

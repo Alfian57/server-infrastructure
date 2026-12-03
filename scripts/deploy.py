@@ -43,8 +43,6 @@ def run(args) -> int:
     if args.operation in target_operations:
         if args.operation == 'reset-db' and not args.app:
             raise ValueError('reset-db requires exactly one --app target')
-        if args.operation == 'reset-db' and args.destroy_data:
-            raise ValueError('reset-db uses its explicit action and does not accept --destroy-data')
         selected = select(args.group,args.app,require_target=True,enabled_only=True,
                           default_only=args.operation != 'reset-db')
         if not selected:raise ValueError('No enabled applications match the target')
@@ -52,8 +50,8 @@ def run(args) -> int:
             if len(selected) != 1:
                 raise ValueError('reset-db requires exactly one application')
             app = selected[0]
-            if app.get('production') is not False:
-                raise ValueError('reset-db is allowed only for production: false applications')
+            if app.get('production') is not False and not args.destroy_data:
+                raise ValueError('reset-db is allowed only for production: false applications unless DESTROY_DATA=yes is provided')
             if not app.get('databases'):
                 raise ValueError('reset-db requires an application with declared databases')
         group = selected[0]['group']
@@ -85,7 +83,7 @@ def run(args) -> int:
                   'decommission':'decommission','consolidate':'consolidate-postgres','helpers':'install-helpers',
                   'dns':'public-hosts','security-hardening':'security-hardening'}[args.operation]
         extra={'deployment_group':group,'app':args.app,'infra_lock_token':token,'platform_service':args.service,
-               'confirm_destroy_data':args.destroy_data,'dns_only':args.operation=='dns',
+               'confirm_destroy_data':'yes' if args.destroy_data else 'no','dns_only':args.operation=='dns',
                'reset_database':args.operation=='reset-db'}
         command=['ansible-playbook','playbooks/'+playbook+'.yml','--extra-vars',json.dumps(extra)]
         if args.operation=='check':command+=['--check']

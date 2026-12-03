@@ -4,16 +4,16 @@
     that:
       - run_apps | length == 1
       - run_apps[0].get('enabled', true) | bool
-      - not (run_apps[0].production | bool)
+      - not (run_apps[0].production | bool) or confirm_destroy_data | default('no') == 'yes'
       - run_apps[0].databases is defined
       - run_apps[0].databases | length > 0
-    fail_msg: "reset-db accepts one enabled non-production application with declared databases."
+    fail_msg: "reset-db accepts one enabled application with declared databases; production requires DESTROY_DATA=yes."
     quiet: true
 
 - name: Check database ownership before stopping the target application
   ansible.builtin.command:
     argv: [python3, /opt/docker-stack/bin/manage-databases.py]
-    stdin: '{{ {"operation": "validate-reset", "application": run_apps[0]} | to_json }}'
+    stdin: '{{ {"operation": "validate-reset", "application": run_apps[0], "confirm_destroy_data": confirm_destroy_data | default("no")} | to_json }}'
   no_log: true
   register: database_reset_preflight
   failed_when: false
@@ -59,7 +59,7 @@
     - name: Drop only databases exclusively owned by the target application
       ansible.builtin.command:
         argv: [python3, /opt/docker-stack/bin/manage-databases.py]
-        stdin: '{{ {"operation": "reset", "application": run_apps[0]} | to_json }}'
+        stdin: '{{ {"operation": "reset", "application": run_apps[0], "confirm_destroy_data": confirm_destroy_data | default("no")} | to_json }}'
       no_log: true
       register: database_reset_result
       failed_when: false
