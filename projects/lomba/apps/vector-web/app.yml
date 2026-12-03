@@ -1,7 +1,7 @@
 ---
 name: vector-web
 production: true
-repo: vector-web-private
+repo: vector-web
 stack: nextjs
 build:
   dockerfile: docker/Dockerfile
