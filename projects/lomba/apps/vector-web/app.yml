@@ -1,0 +1,60 @@
+---
+name: vector-web
+production: true
+repo: vector-web-private
+stack: nextjs
+build:
+  dockerfile: docker/Dockerfile
+  workflow: publish-image.yml
+app_port: 3000
+env_template: projects/lomba/apps/vector-web/.env.j2
+env_contract:
+  path: .env.example
+  ignore_keys:
+    - POSTGRES_PASSWORD
+use_prisma: true
+migration_command:
+  - bun
+  - scripts/migrate.ts
+run_migrate: true
+run_seeder: true
+seed_on: fresh
+allow_remote_demo_seed_on_deploy: true
+image_pull_policy: always
+worker_command:
+  - bun
+  - run
+  - worker
+networks:
+  - nginx_proxy_manager_network
+  - postgres_network
+volumes:
+  - vector_web_uploads:/app/uploads
+proxy:
+  domain: vector.alfian-gading.my.id
+  scheme: http
+  forward_host: vector-web
+  forward_port: 3000
+  caching_enabled: false
+  websocket_support: false
+  cloudflare_flexible: true
+dns:
+  domain: alfian-gading.my.id
+  records:
+    - vector
+databases:
+  postgres:
+    - vector_web
+database_users:
+  - database: vector_web
+    username: vector_web
+    password: '{{ vault_lomba_vector_web_db_password }}'
+enabled: true
+deployment: portfolio
+group: lomba
+requires_postgis: true
+requires:
+  - nginx
+  - postgres
+ci:
+  inherit_defaults: false

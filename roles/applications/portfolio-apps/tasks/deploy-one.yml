@@ -7,6 +7,7 @@
       - portfolio_app.stack in ['laravel', 'nextjs', 'golang', 'express', 'php']
       - portfolio_app.seed_on | default('fresh') in ['fresh', 'always', 'manual']
       - portfolio_app.mysql_seed_on | default('manual') in ['always', 'manual']
+      - portfolio_app.image_pull_policy | default('missing') in ['missing', 'always']
     fail_msg: "Invalid app definition in portfolio_apps: {{ portfolio_app | to_nice_yaml }}"
     quiet: true
 
@@ -38,6 +39,7 @@
     app_run_fresh_migrate: "{{ (portfolio_database_reset | default(false) | bool) or (portfolio_app.run_fresh_migrate | default(false) | bool) }}"
     app_run_seeder: "{{ (portfolio_database_reset | default(false) | bool) or (portfolio_app.run_seeder | default(false) | bool) or (run_seeder_on_deploy | default(false) | bool) }}"
     app_seed_on: "{{ portfolio_app.seed_on | default('fresh') }}"
+    app_image_pull_policy: "{{ portfolio_app.image_pull_policy | default('missing') }}"
 
 - name: "{{ app_name }} | Derive named Docker volumes"
   ansible.builtin.set_fact:
@@ -153,7 +155,7 @@
   community.docker.docker_image:
     name: "{{ app_image }}"
     source: pull
-    force_source: false
+    force_source: "{{ app_image_pull_policy == 'always' }}"
     state: present
   when: deployment_compose_files | default([]) | length <= 1
 
@@ -174,7 +176,7 @@
   community.docker.docker_compose_v2:
     files: "{{ deployment_compose_files | default(['docker-compose.yml']) }}"
     project_src: "{{ app_install_dir }}"
-    pull: "{{ 'never' if deployment_compose_files | default([]) | length > 1 else 'missing' }}"
+    pull: "{{ 'never' if deployment_compose_files | default([]) | length > 1 else app_image_pull_policy }}"
     remove_orphans: true
     recreate: "{{ 'always' if (app_env_render.changed | default(false)) or (portfolio_force_recreate | default(false) | bool) else 'auto' }}"
     state: present
@@ -326,7 +328,13 @@
 
 - name: "{{ app_name }} | Run Next.js Prisma migrations when requested"
   ansible.builtin.command:
-    cmd: "docker exec {{ app_name }} npx prisma {{ portfolio_app.prisma_command | default('migrate deploy') }}"
+    argv: >-
+      {{
+        ['docker', 'exec', app_name]
+        + (portfolio_app.migration_command | default(
+            ['npx', 'prisma'] + (portfolio_app.prisma_command | default('migrate deploy')).split()
+          ))
+      }}
   register: nextjs_prisma_migration_result
   when:
     - app_stack == 'nextjs'
@@ -369,6 +377,11 @@
           ['-e', 'PEATGUARD_ALLOW_REMOTE_DEMO_SEED=1']
           if (portfolio_database_reset | default(false) | bool)
           and (portfolio_app.allow_remote_demo_seed_on_reset | default(false) | bool)
+          else []
+        )
+        + (
+          ['-e', 'VEKTOR_ALLOW_REMOTE_DEMO_SEED=1']
+          if portfolio_app.allow_remote_demo_seed_on_deploy | default(false) | bool
           else []
         )
         + [app_name, 'npm', 'run', 'db:seed']
