@@ -2,7 +2,7 @@
 name: vector-web
 production: true
 repo: vector-web
-image_name: vector-web
+image_name: vector-web-production
 stack: nextjs
 build:
   dockerfile: docker/Dockerfile
@@ -22,6 +22,7 @@ run_seeder: true
 seed_on: fresh
 allow_remote_demo_seed_on_deploy: true
 image_pull_policy: always
+check_registry_image_when_preserving: false
 worker_command:
   - bun
   - run

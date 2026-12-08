@@ -18,7 +18,7 @@ if [[ ! "$request" =~ $release_request ]]; then
   exit 2
 fi
 release_sha=${BASH_REMATCH[1]}
-image="ghcr.io/alfian57/vector-web@${BASH_REMATCH[2]}"
+image="ghcr.io/alfian57/vector-web-production@${BASH_REMATCH[2]}"
 registry_user=${BASH_REMATCH[3]}
 
 if ! "$host_lock" --validate; then
