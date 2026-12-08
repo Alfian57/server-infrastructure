@@ -572,7 +572,7 @@ def check_remote_repo_sync(
     if not missing_secrets and not missing_variables:
         print(
             f"OK   {full_repo}: "
-            f"{len(expected_secrets)} secrets, {len(expected_variables)} variables present"
+            f"{len(ci['secrets'])} secrets, {len(expected_variables)} variables present"
         )
         return True
 
