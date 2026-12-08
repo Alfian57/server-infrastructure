@@ -474,9 +474,12 @@ def gh_set_variable(full_repo: str, key: str, value: str, dry_run: bool, env: di
     print(f"OK   {full_repo}: variable {key}")
     return True
 
-def gh_list_repo_names(kind: str, full_repo: str, env: dict[str, str]) -> set[str]:
+def gh_list_repo_names(kind: str, full_repo: str, env: dict[str, str], *, environment: str = "") -> set[str]:
+    command = ["gh", kind, "list", "--repo", full_repo, "--json", "name"]
+    if environment:
+        command.extend(["--env", environment])
     result = subprocess.run(
-        ["gh", kind, "list", "--repo", full_repo, "--json", "name"],
+        command,
         text=True,
         cwd=PROJECT_DIR,
         env=env,
@@ -506,6 +509,9 @@ def sync_repo(
 ) -> bool:
     ok = True
     for key, spec in ci["secrets"].items():
+        if isinstance(spec, dict) and spec.get("source") == "manual":
+            print(f"MANUAL {full_repo}: secret {key}")
+            continue
         try:
             value = resolve_value(spec, vault, variables)
         except ContractError as exc:
@@ -546,15 +552,21 @@ def check_remote_repo_sync(
         return False
 
     try:
-        remote_secrets = gh_list_repo_names("secret", full_repo, env)
+        secret_scopes: dict[str, set[str]] = {}
+        for key, spec in ci["secrets"].items():
+            environment = str(spec.get("environment", "")) if isinstance(spec, dict) else ""
+            secret_scopes.setdefault(environment, set()).add(key)
+        missing_secrets = []
+        for environment, expected in secret_scopes.items():
+            present = gh_list_repo_names("secret", full_repo, env, environment=environment)
+            missing_secrets.extend(f"{environment}/{name}" if environment else name for name in expected - present)
         remote_variables = gh_list_repo_names("variable", full_repo, env)
     except ContractError as exc:
         print(f"FAIL {full_repo}: {exc}")
         return False
 
-    expected_secrets = set(ci["secrets"].keys())
     expected_variables = set(ci["variables"].keys())
-    missing_secrets = sorted(expected_secrets - remote_secrets)
+    missing_secrets.sort()
     missing_variables = sorted(expected_variables - remote_variables)
 
     if not missing_secrets and not missing_variables:
