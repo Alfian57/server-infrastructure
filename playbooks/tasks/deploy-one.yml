@@ -24,7 +24,7 @@
   when: selected_app.deployment == 'portfolio'
 
 - name: Install the VECTOR production release entrypoint
-  ansible.builtin.include_tasks: '{{ playbook_dir }}/../projects/lomba/apps/vector-web/release.yml'
+  ansible.builtin.include_tasks: vector-web-release.yml
   when:
     - selected_app.name == 'vector-web'
     - not (reset_database | default(false) | bool)

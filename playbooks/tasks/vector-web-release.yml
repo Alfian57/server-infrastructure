@@ -1,5 +1,5 @@
 ---
-- name: Install the restricted VECTOR release command
+- name: Install the VECTOR release command with restricted access
   ansible.builtin.copy:
     src: '{{ playbook_dir }}/../projects/lomba/apps/vector-web/release.sh'
     dest: /opt/docker-stack/bin/vector-web-release.sh
