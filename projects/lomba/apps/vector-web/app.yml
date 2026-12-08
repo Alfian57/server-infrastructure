@@ -59,3 +59,9 @@ requires:
   - postgres
 ci:
   inherit_defaults: false
+  secrets:
+    VPS_HOST: {source: manual, environment: production}
+    VPS_USER: {source: manual, environment: production}
+    VPS_SSH_PORT: {source: manual, environment: production}
+    VPS_KEY: {source: manual, environment: production}
+    VPS_KNOWN_HOSTS: {source: manual, environment: production}

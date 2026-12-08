@@ -1,0 +1,15 @@
+---
+- name: Install the VECTOR release command with restricted access
+  ansible.builtin.copy:
+    src: '{{ playbook_dir }}/../projects/lomba/apps/vector-web/release.sh'
+    dest: /opt/docker-stack/bin/vector-web-release.sh
+    owner: root
+    group: docker
+    mode: '0750'
+
+- name: Allow the VECTOR Actions key to run only the release command
+  ansible.posix.authorized_key:
+    user: '{{ deploy_user }}'
+    key: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../projects/lomba/apps/vector-web/release.pub') }}"
+    key_options: 'restrict,command="/opt/docker-stack/bin/vector-web-release.sh"'
+    exclusive: false
