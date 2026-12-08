@@ -7,8 +7,9 @@ yang juga dipakai Ansible dan menjalankan migrasi maju sebelum mengganti contain
 
 ## Penyiapan
 
-1. Beri `Alfian57/vector-web` akses **Write** pada **Manage Actions access** paket
-   privat `ghcr.io/alfian57/vector-web`.
+1. Workflow di `Alfian57/vector-web` membuat paket privat
+   `ghcr.io/alfian57/vector-web-production` saat publikasi pertama lewat
+   `GITHUB_TOKEN`. Gunakan paket tersebut untuk rilis berikutnya.
 2. Buat environment GitHub Actions `production` dengan kebijakan deployment
    khusus branch `main`. Isi secret `VPS_HOST`, `VPS_USER`, `VPS_SSH_PORT`,
    `VPS_KEY`, dan `VPS_KNOWN_HOSTS`. Gunakan key khusus yang cocok dengan
@@ -16,7 +17,9 @@ yang juga dipakai Ansible dan menjalankan migrasi maju sebelum mengganti contain
 3. Jalankan `make infra ACTION=plan GROUP=lomba APP=vector-web`, lalu
    `make infra ACTION=deploy GROUP=lomba APP=vector-web` untuk memasang helper
    dan public key. Key dibatasi untuk perintah rilis VECTOR dan pemeriksaan
-   `check` yang hanya membaca status kesiapan.
+   `check` yang hanya membaca status kesiapan. Jika container VECTOR sudah ada,
+   setup memakai image yang sedang berjalan dan bisa dilakukan sebelum paket baru
+   terbit. Instalasi VPS baru memerlukan paket yang sudah diterbitkan.
 4. Gunakan `make infra ACTION=github-check APP=vector-web` untuk memeriksa
    keberadaan secret environment.
 

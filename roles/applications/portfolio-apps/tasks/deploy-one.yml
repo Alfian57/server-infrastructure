@@ -114,6 +114,9 @@
   register: ghcr_access_check
   failed_when: ghcr_access_check.rc != 0
   changed_when: false
+  when: >-
+    (portfolio_app.check_registry_image_when_preserving | default(true) | bool)
+    or (deployment_compose_files | default([]) | length <= 1)
 
 - name: "{{ app_name }} | Copy update helper"
   ansible.builtin.copy:
