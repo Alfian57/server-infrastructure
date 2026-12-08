@@ -7,9 +7,10 @@ yang juga dipakai Ansible dan menjalankan migrasi maju sebelum mengganti contain
 
 ## Penyiapan
 
-1. Workflow di `Alfian57/vector-web` membuat paket privat
+1. Workflow di `Alfian57/vector-web` membuat paket
    `ghcr.io/alfian57/vector-web-production` saat publikasi pertama lewat
-   `GITHUB_TOKEN`. Gunakan paket tersebut untuk rilis berikutnya.
+   `GITHUB_TOKEN`. GitHub menampilkan visibilitas paket sebagai **Public**.
+   Gunakan paket tersebut untuk rilis berikutnya.
 2. Buat environment GitHub Actions `production` dengan kebijakan deployment
    khusus branch `main`. Isi secret `VPS_HOST`, `VPS_USER`, `VPS_SSH_PORT`,
    `VPS_KEY`, dan `VPS_KNOWN_HOSTS`. Gunakan key khusus yang cocok dengan
