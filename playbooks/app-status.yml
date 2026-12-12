@@ -1,0 +1,55 @@
+---
+- name: Read the status of selected application containers
+  hosts: all
+  gather_facts: false
+  become: true
+  vars_files:
+    - ../platform/vars.yml
+    - ../platform/catalog.yml
+    - ../projects/index.yml
+  vars:
+    groups_registry: "{{ group_registry }}"
+    context_only: true
+  environment:
+    INFRA_LOCK_TOKEN: '{{ infra_lock_token | default("") }}'
+  pre_tasks:
+    - name: Validate the shared deployment lock
+      ansible.builtin.include_tasks: tasks/lock.yml
+    - name: Load the selected application group
+      ansible.builtin.include_tasks: tasks/context.yml
+  tasks:
+    - name: Read status for each selected application Compose project
+      ansible.builtin.command:
+        argv:
+          - docker
+          - ps
+          - --all
+          - --filter
+          - "label=com.docker.compose.project={{ item.name }}"
+          - --format
+          - "{{ '{{' }}.Names{{ '}}' }}\t{{ '{{' }}.Status{{ '}}' }}"
+      loop: "{{ run_apps }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: app_container_status
+      changed_when: false
+      check_mode: false
+      failed_when: false
+
+    - name: Require each selected application to have a container
+      ansible.builtin.assert:
+        that:
+          - item.rc == 0
+          - item.stdout_lines | length > 0
+        fail_msg: "No containers were found for {{ item.item.name }}."
+        quiet: true
+      loop: "{{ app_container_status.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+
+    - name: Show selected application container status
+      ansible.builtin.debug:
+        msg: "{{ item.item.name }}: {{ item.stdout_lines | join('; ') }}"
+      loop: "{{ app_container_status.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"

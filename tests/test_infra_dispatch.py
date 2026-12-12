@@ -48,6 +48,21 @@ class InfraDispatchTests(unittest.TestCase):
         infra.validate_options(selected)
         self.assertEqual(infra.command_for(selected)[-4:], ["reset-db", "--app", "vector-web", "--destroy-data"])
 
+    def test_release_log_requires_one_application_target(self) -> None:
+        with self.assertRaisesRegex(ValueError, "requires APP"):
+            infra.validate_options(options(action="release-log"))
+        selected = options(action="release-log", app="vector-web")
+        infra.validate_options(selected)
+        self.assertEqual(infra.command_for(selected)[-3:], ["release-log", "--app", "vector-web"])
+
+    def test_env_check_uses_the_runtime_contract_checker(self) -> None:
+        selected = options(action="env-check", app="vector-web")
+        infra.validate_options(selected)
+        self.assertEqual(
+            infra.command_for(selected),
+            [infra.sys.executable, "scripts/env-contracts.py", "check", "--app", "vector-web"],
+        )
+
     def test_destructive_operation_requires_explicit_confirmation(self) -> None:
         with self.assertRaisesRegex(ValueError, "DESTROY_DATA=yes"):
             infra.validate_options(options(action="decommission"))

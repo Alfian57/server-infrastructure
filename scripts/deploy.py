@@ -37,18 +37,21 @@ def ssh_args(host: dict) -> list[str]:
 
 
 def run(args) -> int:
-    target_operations = ('deploy', 'check', 'dns', 'reset-db')
+    target_operations = ('deploy', 'check', 'dns', 'reset-db', 'release-log')
     if args.operation not in target_operations and (args.group or args.app):
         raise ValueError('This operation has a fixed platform target; do not supply --group or --app')
     if args.operation in target_operations:
         if args.operation == 'reset-db' and not args.app:
             raise ValueError('reset-db requires exactly one --app target')
+        if args.operation == 'release-log' and not args.app:
+            raise ValueError('release-log requires exactly one --app target')
         selected = select(args.group,args.app,require_target=True,enabled_only=True,
                           default_only=args.operation != 'reset-db')
         if not selected:raise ValueError('No enabled applications match the target')
-        if args.operation == 'reset-db':
+        if args.operation in ('reset-db', 'release-log'):
             if len(selected) != 1:
-                raise ValueError('reset-db requires exactly one application')
+                raise ValueError(f'{args.operation} requires exactly one application')
+        if args.operation == 'reset-db':
             app = selected[0]
             if app.get('production') is not False and not args.destroy_data:
                 raise ValueError('reset-db is allowed only for production: false applications unless DESTROY_DATA=yes is provided')
@@ -79,14 +82,14 @@ def run(args) -> int:
         if not line.startswith('LOCKED '):
             raise RuntimeError('Unable to acquire the VPS deployment lock')
         token=line.split()[1]
-        playbook={'deploy':'deploy-group','reset-db':'deploy-group','check':'deploy-group','platform':'platform','preflight':'preflight',
+        playbook={'deploy':'deploy-group','reset-db':'deploy-group','check':'app-status','platform':'platform','preflight':'preflight',
+                  'release-log':'release-log',
                   'decommission':'decommission','consolidate':'consolidate-postgres','helpers':'install-helpers',
                   'dns':'public-hosts','security-hardening':'security-hardening'}[args.operation]
         extra={'deployment_group':group,'app':args.app,'infra_lock_token':token,'platform_service':args.service,
                'confirm_destroy_data':'yes' if args.destroy_data else 'no','dns_only':args.operation=='dns',
                'reset_database':args.operation=='reset-db'}
         command=['ansible-playbook','playbooks/'+playbook+'.yml','--extra-vars',json.dumps(extra)]
-        if args.operation=='check':command+=['--check']
         child=subprocess.Popen(command,cwd=ROOT)
         while child.poll() is None:
             if holder.poll() is not None:
@@ -109,7 +112,7 @@ def run(args) -> int:
 
 def main() -> int:
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('operation',choices=['deploy','reset-db','check','platform','preflight','decommission','consolidate','helpers','dns','security-hardening','all','rollout','resume-rollout'])
+    p.add_argument('operation',choices=['deploy','reset-db','check','release-log','platform','preflight','decommission','consolidate','helpers','dns','security-hardening','all','rollout','resume-rollout'])
     p.add_argument('--group',default='')
     p.add_argument('--app',default='')
     p.add_argument('--service',default='')
