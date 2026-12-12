@@ -15,6 +15,7 @@ DEPLOY_ACTIONS = {
     "deploy": "deploy",
     "reset-db": "reset-db",
     "check": "check",
+    "release-log": "release-log",
     "platform": "platform",
     "preflight": "preflight",
     "helpers": "helpers",
@@ -61,7 +62,8 @@ def validate_options(options: dict[str, str]) -> None:
         "decommission": {"destroy_data"}, "consolidate": {"destroy_data"},
         "rollout": {"destroy_data"}, "resume-rollout": {"destroy_data"},
         "bootstrap": set(), "security-hardening": set(), "validate": set(),
-        "validate-context": {"group"}, "env-check": {"group", "app"},
+        "validate-context": {"group"}, "env-check": {"group", "app", "source_dir"},
+        "release-log": {"group", "app"},
         "env-show": {"group", "app", "source_dir"}, "repo-audit": {"group", "app", "source_dir"},
         "github-sync": {"group", "app", "all"}, "github-check": {"group", "app", "all"},
         "trigger-workflows": {"group", "app", "all"}, "vault-view": {"group"},
@@ -78,6 +80,8 @@ def validate_options(options: dict[str, str]) -> None:
         raise ValueError(f"ACTION={action} requires GROUP or APP")
     if action == "reset-db" and not app:
         raise ValueError("ACTION=reset-db requires APP; it resets one enabled non-production application")
+    if action == "release-log" and not app:
+        raise ValueError("ACTION=release-log requires APP and reads only that application's migration error log")
     if action == "cloud-services" and not (group or app):
         raise ValueError("ACTION=cloud-services requires GROUP or APP")
     if action == "platform" and not service:
@@ -123,7 +127,7 @@ def command_for(options: dict[str, str]) -> list[str] | None:
     if action == "validate-context":
         return None
     if action == "env-check":
-        return [py, "scripts/app-catalog.py", "env-check", *targets]
+        return [py, "scripts/env-contracts.py", "check", *targets, *source_dir_args(options)]
     if action == "env-show":
         return [py, "scripts/env-contracts.py", "show", *targets, *source_dir_args(options)]
     if action == "repo-audit":
@@ -167,7 +171,7 @@ def help_text() -> str:
   make infra ACTION=platform SERVICE=postgres
   make infra ACTION=decommission DESTROY_DATA=yes
 
-Actions: help, list, plan, deploy, reset-db, check, all, platform, preflight, helpers,
+Actions: help, list, plan, deploy, reset-db, check, release-log, all, platform, preflight, helpers,
 dns, decommission, consolidate, rollout, resume-rollout, bootstrap,
 security-hardening, validate, validate-context, env-check, env-show,
 repo-audit, github-sync, github-check, trigger-workflows, vault-view,
@@ -179,6 +183,8 @@ def run_validation() -> int:
     commands = [
         [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
         ["ansible-playbook", "playbooks/deploy-group.yml", "--syntax-check"],
+        ["ansible-playbook", "playbooks/app-status.yml", "--syntax-check"],
+        ["ansible-playbook", "playbooks/release-log.yml", "--syntax-check"],
         ["ansible-playbook", "playbooks/platform.yml", "--syntax-check"],
         ["ansible-playbook", "playbooks/decommission.yml", "--syntax-check"],
         ["ansible-playbook", "playbooks/consolidate-postgres.yml", "--syntax-check"],
@@ -187,7 +193,8 @@ def run_validation() -> int:
         ["ansible-playbook", "playbooks/public-hosts.yml", "--syntax-check"],
         ["ansible-playbook", "playbooks/bootstrap-ssh.yml", "--syntax-check"],
         ["ansible-playbook", "playbooks/validate-context.yml", "--syntax-check"],
-        ["ansible-lint", "playbooks/deploy-group.yml", "playbooks/platform.yml", "playbooks/decommission.yml",
+        ["ansible-lint", "playbooks/deploy-group.yml", "playbooks/app-status.yml", "playbooks/release-log.yml",
+         "playbooks/platform.yml", "playbooks/decommission.yml",
          "playbooks/consolidate-postgres.yml", "playbooks/install-helpers.yml", "playbooks/security-hardening.yml"],
         [sys.executable, "scripts/check-shell.py"],
         [sys.executable, "scripts/catalog.py", "doctor"],

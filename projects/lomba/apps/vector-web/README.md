@@ -28,9 +28,11 @@ yang juga dipakai Ansible dan menjalankan migrasi maju sebelum mengganti contain
 
 Periksa job deploy dan bandingkan SHA yang muncul di
 [`/release.json`](https://vector.alfian-gading.my.id/release.json) dengan SHA run.
-Jika migrasi gagal, baca `.release-migration-error.log` yang hanya bisa diakses
-oleh pemilik direktori aplikasi di VPS. Web dan worker baru dipasang setelah
-migrasi berhasil.
+Jika migrasi gagal, gunakan `make infra ACTION=release-log APP=vector-web` untuk
+membaca log migrasi yang telah disensor melalui dispatcher dan lock VPS. Perintah
+`make infra ACTION=check APP=vector-web` hanya membaca status container dan tidak
+menarik image atau mengubah service. Web dan worker baru dipasang setelah migrasi
+berhasil.
 
 Jika container pengganti gagal, gunakan ID image sebelumnya dari log job untuk
 menentukan rilis pemulihan. Tinjau kompatibilitas dengan skema yang telah

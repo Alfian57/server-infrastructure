@@ -1,0 +1,71 @@
+---
+- name: Read one application's sanitized release migration error
+  hosts: all
+  gather_facts: false
+  become: true
+  vars_files:
+    - ../platform/vars.yml
+    - ../platform/catalog.yml
+    - ../projects/index.yml
+  vars:
+    groups_registry: "{{ group_registry }}"
+    context_only: true
+  environment:
+    INFRA_LOCK_TOKEN: '{{ infra_lock_token | default("") }}'
+  pre_tasks:
+    - name: Validate the shared deployment lock
+      ansible.builtin.include_tasks: tasks/lock.yml
+    - name: Load the selected application group
+      ansible.builtin.include_tasks: tasks/context.yml
+  tasks:
+    - name: Require exactly one selected application
+      ansible.builtin.assert:
+        that:
+          - run_apps | length == 1
+          - run_apps[0].name == app
+        fail_msg: release-log requires exactly one enabled application.
+        quiet: true
+
+    - name: Check for the private migration error log
+      ansible.builtin.stat:
+        path: "{{ docker_stack_applications }}/{{ run_apps[0].name }}/.release-migration-error.log"
+      register: migration_error_log
+
+    - name: Require a saved migration error log
+      ansible.builtin.assert:
+        that:
+          - migration_error_log.stat.exists
+          - migration_error_log.stat.isreg
+        fail_msg: No saved migration error log exists for {{ run_apps[0].name }}.
+        quiet: true
+
+    - name: Read and redact sensitive values from the private migration log
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            from pathlib import Path
+            import json, re, sys
+
+            text = Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
+            for secret in json.loads(sys.stdin.read() or "[]"):
+                if secret:
+                    text = text.replace(str(secret), "[REDACTED]")
+            text = re.sub(r"(?i)(postgres(?:ql)?://[^:/@\s]+:)[^@\s]+(@)", r"\1[REDACTED]\2", text)
+            text = re.sub(r"(?i)(\b(?:DATABASE_URL|[A-Z0-9_]*(?:PASSWORD|TOKEN|SECRET|API_KEY))\b\s*[:=]\s*)[^\s,;]+", r"\1[REDACTED]", text)
+            if len(text) > 20000:
+                text = "[Earlier log output omitted.]\n" + text[-20000:]
+            sys.stdout.write(text)
+          - "{{ docker_stack_applications }}/{{ run_apps[0].name }}/.release-migration-error.log"
+        stdin: >-
+          {{ [vault_lomba_vector_web_db_password, vault_lomba_vector_web_better_auth_secret,
+              vault_lomba_vector_web_fonnte_token, vault_lomba_vector_web_vapid_private_key,
+              vault_lomba_vector_web_maptiler_api_key] | to_json }}
+      register: migration_error_output
+      changed_when: false
+      no_log: true
+
+    - name: Show the sanitized migration failure
+      ansible.builtin.debug:
+        msg: "{{ migration_error_output.stdout }}"
