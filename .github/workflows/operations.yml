@@ -6,7 +6,7 @@ name: Scoped Infrastructure Operations
       operation:
         description: Operation
         type: choice
-        options: [preflight, helpers, deploy, check, platform, dns, decommission, consolidate, rollout, resume-rollout, security-hardening]
+        options: [preflight, helpers, deploy, check, reset-db, platform, dns, decommission, consolidate, rollout, resume-rollout, security-hardening]
         default: preflight
       group:
         description: Application group
@@ -21,7 +21,7 @@ name: Scoped Infrastructure Operations
         type: string
         default: ''
       destroy_data:
-        description: Allow the explicitly requested retirement cleanup
+        description: Allow the explicitly requested production database reset or retirement cleanup
         type: boolean
         default: false
 permissions:
