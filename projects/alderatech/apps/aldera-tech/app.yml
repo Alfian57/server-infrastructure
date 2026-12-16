@@ -30,8 +30,7 @@ migration_command:
   - migrate
   - deploy
 run_migrate: false
-run_seeder: true
-seed_on: always
+run_seeder: false
 prisma_seeder_command:
   - bun
   - run
