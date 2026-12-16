@@ -387,7 +387,8 @@
           if portfolio_app.allow_remote_demo_seed_on_deploy | default(false) | bool
           else []
         )
-        + [app_name, 'npm', 'run', 'db:seed']
+        + [app_name]
+        + (portfolio_app.prisma_seeder_command | default(['npm', 'run', 'db:seed']))
       }}
   register: nextjs_prisma_seed_result
   when:
