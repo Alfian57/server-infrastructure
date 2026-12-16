@@ -6,7 +6,20 @@ name: Scoped Infrastructure Operations
       operation:
         description: Operation
         type: choice
-        options: [preflight, helpers, deploy, check, reset-db, platform, dns, decommission, consolidate, rollout, resume-rollout, security-hardening]
+        options:
+          - preflight
+          - helpers
+          - deploy
+          - check
+          - reset-db
+          - refresh-host-key
+          - platform
+          - dns
+          - decommission
+          - consolidate
+          - rollout
+          - resume-rollout
+          - security-hardening
         default: preflight
       group:
         description: Application group
@@ -24,6 +37,10 @@ name: Scoped Infrastructure Operations
         description: Allow the explicitly requested production database reset or retirement cleanup
         type: boolean
         default: false
+      expected_host_fingerprint:
+        description: Expected ED25519 SHA256 fingerprint for refresh-host-key
+        type: string
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -45,6 +62,7 @@ jobs:
       TARGET_APP: ${{ inputs.app }}
       TARGET_SERVICE: ${{ inputs.service }}
       DESTROY_DATA: ${{ inputs.destroy_data }}
+      EXPECTED_HOST_FINGERPRINT: ${{ inputs.expected_host_fingerprint }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -72,7 +90,9 @@ jobs:
           PY
           echo "ANSIBLE_INVENTORY=$GITHUB_WORKSPACE/inventory/hosts.json" >> "$GITHUB_ENV"
           echo "VPS_KNOWN_HOSTS_FILE=$RUNNER_TEMP/vps-known-hosts" >> "$GITHUB_ENV"
-          echo "ANSIBLE_SSH_ARGS=-F /dev/null -o StrictHostKeyChecking=yes -o ControlMaster=auto -o ControlPersist=60s -o ControlPath=$RUNNER_TEMP/infra-%C -o UserKnownHostsFile=$RUNNER_TEMP/vps-known-hosts" >> "$GITHUB_ENV"
+          ssh_args="-F /dev/null -o StrictHostKeyChecking=yes -o ControlMaster=auto -o ControlPersist=60s"
+          ssh_args+=" -o ControlPath=$RUNNER_TEMP/infra-%C -o UserKnownHostsFile=$RUNNER_TEMP/vps-known-hosts"
+          printf 'ANSIBLE_SSH_ARGS=%s\n' "$ssh_args" >> "$GITHUB_ENV"
       - name: Read-only preflight
         if: inputs.operation == 'preflight'
         run: |
@@ -81,8 +101,31 @@ jobs:
             -o BatchMode=yes -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$RUNNER_TEMP/vps-known-hosts" "$VPS_USER@$VPS_HOST" \
             'sudo -n python3 -' < roles/common/files/inspect-host.py
+      - name: Verify the requested VPS host fingerprint
+        if: inputs.operation == 'refresh-host-key'
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_HOST_FINGERPRINT" =~ ^SHA256:[A-Za-z0-9+/]+$ ]]
+          ssh-keyscan -T 10 -p "${VPS_SSH_PORT:-22}" -t ed25519 "$VPS_HOST" 2>/dev/null |
+            awk 'NF >= 3 && $2 == "ssh-ed25519" { print $1, $2, $3 }' |
+            sort -u > "$RUNNER_TEMP/verified-vps-known-hosts"
+          test -s "$RUNNER_TEMP/verified-vps-known-hosts"
+          fingerprint=$(ssh-keygen -lf "$RUNNER_TEMP/verified-vps-known-hosts" -E sha256 | awk '{ print $2 }' | sort -u)
+          test "$fingerprint" = "$EXPECTED_HOST_FINGERPRINT"
+          echo "VPS ED25519 fingerprint verified: $fingerprint"
+      - name: Upload the verified public host key
+        if: inputs.operation == 'refresh-host-key'
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-vps-known-hosts
+          path: ${{ runner.temp }}/verified-vps-known-hosts
+          retention-days: 1
       - name: Execute scoped operation
-        if: inputs.operation != 'preflight' && inputs.operation != 'rollout' && inputs.operation != 'resume-rollout'
+        if: >-
+          inputs.operation != 'preflight' &&
+          inputs.operation != 'refresh-host-key' &&
+          inputs.operation != 'rollout' &&
+          inputs.operation != 'resume-rollout'
         run: |
           set -euo pipefail
           args=(make infra "ACTION=$OPERATION")
@@ -133,4 +176,7 @@ jobs:
           if-no-files-found: ignore
       - name: Remove controller secrets
         if: always()
-        run: rm -f .vault_pass inventory/hosts.json "$RUNNER_TEMP/vps-key" "$RUNNER_TEMP/vps-known-hosts"
+        run: |
+          rm -f .vault_pass inventory/hosts.json \
+            "$RUNNER_TEMP/vps-key" "$RUNNER_TEMP/vps-known-hosts" \
+            "$RUNNER_TEMP/verified-vps-known-hosts"
