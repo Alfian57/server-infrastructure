@@ -1,6 +1,6 @@
 ---
 name: aldera-tech
-production: false
+production: true
 display_name: Aldera Tech
 repo_owner: AlderaTech
 repo: aldera-tech
@@ -26,6 +26,7 @@ volumes:
 use_prisma: false
 run_migrate: false
 run_seeder: false
+seeder_command: bun run db:seed
 proxy:
   domain: aldera.tech
   scheme: http
