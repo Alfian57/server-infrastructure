@@ -23,10 +23,18 @@ networks:
   - aldera_router_internal
 volumes:
   - aldera_uploads:/app/public/uploads
-use_prisma: false
+use_prisma: true
+migration_command:
+  - bunx
+  - prisma
+  - migrate
+  - deploy
 run_migrate: false
 run_seeder: false
-seeder_command: bun run db:seed
+prisma_seeder_command:
+  - bun
+  - run
+  - db:seed
 proxy:
   domain: aldera.tech
   scheme: http
