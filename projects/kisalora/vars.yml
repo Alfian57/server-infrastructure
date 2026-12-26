@@ -4,7 +4,7 @@ kisalora_domain: "kisalora.studio"
 kisalora_www_domain: "www.kisalora.studio"
 kisalora_app_url: "https://{{ kisalora_domain }}"
 kisalora_ghcr_repo: "alfian57/kisalora"
-kisalora_image_sha: "021e5184fea5f18fed7af4f98e803f77727bdf2a"
+kisalora_image_sha: "bf8bfa67a8c8296dfb2f68c17eaae6d41c09250a"
 
 kisalora_postgres_image: "postgres:17-alpine"
 kisalora_nginx_image: "nginx:1.28-alpine"
