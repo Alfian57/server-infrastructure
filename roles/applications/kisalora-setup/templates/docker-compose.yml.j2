@@ -1,0 +1,214 @@
+name: kisalora
+
+services:
+  postgres:
+    image: {{ kisalora_postgres_image }}
+    container_name: kisalora-postgres
+    restart: unless-stopped
+    command:
+      - postgres
+      - -c
+      - shared_buffers=96MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - max_connections=40
+      - -c
+      - log_min_duration_statement=500
+    env_file:
+      - .env
+    volumes:
+      - kisalora_postgres_data:/var/lib/postgresql/data
+    networks:
+      - kisalora_internal
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: {{ kisalora_postgres_memory_limit }}
+    cpus: {{ kisalora_postgres_cpu_limit }}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "{{ kisalora_postgres_user }}", "-d", "{{ kisalora_postgres_db }}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  migrate:
+    image: ${KISALORA_DATABASE_IMAGE}
+    profiles: ["maintenance"]
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - kisalora_internal
+
+  seed:
+    image: ${KISALORA_DATABASE_IMAGE}
+    profiles: ["maintenance"]
+    command: ["bun", "run", "db:seed:prod"]
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - kisalora_internal
+    secrets:
+      - seed-creator-password
+      - seed-admin-password
+
+  web:
+    image: ${KISALORA_WEB_IMAGE}
+    container_name: kisalora-web
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      MAINTENANCE_GATE_FILE: /run/kisalora-ops/maintenance.gate
+      NODE_OPTIONS: "--max-old-space-size=448"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: {{ kisalora_storage_host }}
+        target: /srv/kisalora/storage
+        bind:
+          create_host_path: false
+      - type: bind
+        source: {{ kisalora_operations_host }}
+        target: /run/kisalora-ops
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      - kisalora_internal
+      - kisalora_egress
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: {{ kisalora_web_memory_limit }}
+    cpus: {{ kisalora_web_cpu_limit }}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 8s
+      retries: 6
+
+  worker:
+    image: ${KISALORA_WORKER_IMAGE}
+    container_name: kisalora-worker
+    restart: unless-stopped
+    stop_grace_period: 46m
+    env_file:
+      - .env
+    environment:
+      MAINTENANCE_GATE_FILE: /run/kisalora-ops/maintenance.gate
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: {{ kisalora_storage_host }}
+        target: /srv/kisalora/storage
+        bind:
+          create_host_path: false
+      - type: bind
+        source: {{ kisalora_operations_host }}
+        target: /run/kisalora-ops
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      - kisalora_internal
+      - kisalora_egress
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: {{ kisalora_worker_memory_limit }}
+    cpus: {{ kisalora_worker_cpu_limit }}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  nginx:
+    image: {{ kisalora_nginx_image }}
+    container_name: kisalora-nginx
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    user: "{{ kisalora_runtime_uid }}:{{ kisalora_runtime_gid }}"
+    command: ["nginx", "-c", "/run/kisalora/nginx.conf", "-g", "daemon off;"]
+    volumes:
+      - ./nginx.conf:/run/kisalora/nginx.conf:ro
+      - type: bind
+        source: {{ kisalora_storage_host }}
+        target: /srv/kisalora/storage
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      - kisalora_internal
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: {{ kisalora_nginx_memory_limit }}
+    cpus: {{ kisalora_nginx_cpu_limit }}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+
+  tunnel:
+    image: {{ kisalora_cloudflared_image }}
+    container_name: kisalora-tunnel
+    restart: unless-stopped
+    depends_on:
+      nginx:
+        condition: service_healthy
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
+    networks:
+      - kisalora_internal
+      - kisalora_egress
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: {{ kisalora_tunnel_memory_limit }}
+    cpus: {{ kisalora_tunnel_cpu_limit }}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  kisalora_postgres_data:
+
+networks:
+  kisalora_internal:
+    internal: true
+  kisalora_egress:
+    driver: bridge
+
+secrets:
+  seed-creator-password:
+    file: {{ kisalora_secrets_host }}/seed-creator-password
+  seed-admin-password:
+    file: {{ kisalora_secrets_host }}/seed-admin-password

@@ -1,0 +1,21 @@
+---
+vault_kisalora_postgres_password: REPLACE_WITH_SECRET
+vault_kisalora_better_auth_secret: REPLACE_WITH_SECRET
+vault_kisalora_seed_creator_password: REPLACE_WITH_SECRET
+vault_kisalora_seed_admin_password: REPLACE_WITH_SECRET
+vault_kisalora_metrics_scrape_token: REPLACE_WITH_SECRET
+vault_kisalora_cloudflare_tunnel_token: REPLACE_WITH_SECRET
+vault_kisalora_s3_access_key_id: ""
+vault_kisalora_s3_secret_access_key: ""
+vault_kisalora_smtp_user: ""
+vault_kisalora_smtp_pass: ""
+vault_kisalora_google_client_id: ""
+vault_kisalora_google_client_secret: ""
+vault_kisalora_fal_key: ""
+vault_kisalora_openrouter_api_key: ""
+vault_kisalora_dodo_api_key_test: ""
+vault_kisalora_dodo_webhook_key_test: ""
+vault_kisalora_dodo_business_id_test: ""
+vault_kisalora_dodo_api_key_live: ""
+vault_kisalora_dodo_webhook_key_live: ""
+vault_kisalora_dodo_business_id_live: ""

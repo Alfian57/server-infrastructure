@@ -1,0 +1,13 @@
+---
+kisalora_install_dir: "{{ docker_stack_applications }}/kisalora"
+kisalora_host_root: "/srv/kisalora"
+kisalora_storage_host: "{{ kisalora_host_root }}/storage"
+kisalora_operations_host: "{{ kisalora_host_root }}/operations"
+kisalora_backups_host: "{{ kisalora_host_root }}/backups"
+kisalora_secrets_host: "{{ kisalora_host_root }}/secrets"
+kisalora_runtime_uid: 1000
+kisalora_runtime_gid: 1000
+kisalora_admin_user: "{{ deploy_user | default(ansible_user | default('deployer')) }}"
+kisalora_runtime_group: "docker"
+kisalora_health_retries: 20
+kisalora_health_delay: 3

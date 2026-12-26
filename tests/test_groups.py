@@ -17,9 +17,22 @@ import deploy
 class CatalogTests(unittest.TestCase):
     def test_every_app_has_an_explicit_boolean_production_status(self):
         apps=catalog.select()
-        self.assertEqual(len(apps),23)
+        self.assertEqual(len(apps),24)
         self.assertTrue(all(type(app.get('production')) is bool for app in apps))
         self.assertTrue(any(not app.get('enabled',True) for app in apps))
+
+    def test_kisalora_group_is_fully_isolated(self):
+        with mock.patch.object(catalog,'read',wraps=catalog.read) as reader:
+            apps=catalog.select('kisalora',enabled_only=True)
+        self.assertEqual([a['name'] for a in apps],['kisalora'])
+        app=apps[0]
+        self.assertIs(app['production'],True)
+        self.assertEqual(app.get('requires'),[])
+        self.assertFalse(app.get('databases'))
+        self.assertFalse(app.get('proxy'))
+        self.assertFalse(app.get('proxy_hosts'))
+        paths=[str(call.args[0].relative_to(ROOT)) for call in reader.call_args_list]
+        self.assertTrue(all(p=='projects/index.yml' or p.startswith('projects/kisalora/') for p in paths))
 
     def test_catalog_production_status_is_independent_from_runtime_environment(self):
         original=catalog.read

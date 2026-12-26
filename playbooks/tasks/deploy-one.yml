@@ -53,6 +53,11 @@
     aldera_router_db_password: '{{ selected_app.database_users[0].password }}'
   when: selected_app.deployment == 'aldera-router'
 
+- name: Deploy fully isolated Kisalora production stack
+  ansible.builtin.include_role:
+    name: kisalora-setup
+  when: selected_app.deployment == 'kisalora'
+
 - name: Record successful one-time database initialization
   ansible.builtin.command:
     argv: [python3, /opt/docker-stack/bin/manage-resources.py]
