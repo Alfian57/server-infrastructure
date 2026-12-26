@@ -43,7 +43,7 @@
 
 - name: "{{ app_name }} | Derive named Docker volumes"
   ansible.builtin.set_fact:
-    app_named_volumes: "{{ app_volumes | map('regex_replace', '^([^:]+):.*$', '\\1') | list }}"
+    app_named_volumes: "{{ app_volumes | reject('match', '^[./]') | map('regex_replace', '^([^:]+):.*$', '\\1') | list }}"
 
 - name: "{{ app_name }} | Create application directory"
   ansible.builtin.file:
@@ -507,8 +507,11 @@
 - name: "{{ app_name }} | Run optional MySQL seed SQL"
   ansible.builtin.shell:
     cmd: >-
-      docker exec -i mysql-db {{ mysql_client_binary | default('mariadb') }} -u root -p'{{ vault_mysql_root_password }}'
-      < {{ app_install_dir }}/mysql-seed.sql
+      docker exec -i mysql-db sh -c 'IFS= read -r MYSQL_PWD; export MYSQL_PWD; exec "$(command -v mysql || command -v mariadb)" -u root'
+      < <(printf '%s\n' "$MYSQL_SEED_PWD"; cat {{ app_install_dir }}/mysql-seed.sql)
+    executable: /bin/bash
+  environment:
+    MYSQL_SEED_PWD: "{{ vault_mysql_root_password }}"
   register: mysql_seed_result
   changed_when: mysql_seed_result.rc == 0
   when:

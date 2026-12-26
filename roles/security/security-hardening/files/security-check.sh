@@ -77,35 +77,37 @@ check_fail2ban() {
 check_ssh() {
     print_section "SSH Security Configuration"
     
-    if [ -f /etc/ssh/sshd_config ]; then
-        echo "Key settings:"
+    if command_exists sshd; then
+        echo "Key settings (effective sshd -T):"
         echo ""
-        
+        local sshd_cfg
+        sshd_cfg=$(sshd -T 2>/dev/null || true)
+
         # Root login
-        root_login=$(grep "^PermitRootLogin" /etc/ssh/sshd_config | awk '{print $2}')
+        root_login=$(printf '%s\n' "$sshd_cfg" | awk '/^permitrootlogin / {print $2; exit}')
         if [ "$root_login" == "no" ]; then
             echo -e "  ${GREEN}✓${NC} Root login: disabled"
         else
-            echo -e "  ${YELLOW}⚠${NC} Root login: $root_login"
+            echo -e "  ${YELLOW}⚠${NC} Root login: ${root_login:-unknown}"
         fi
         
         # Password auth
-        pass_auth=$(grep "^PasswordAuthentication" /etc/ssh/sshd_config | awk '{print $2}')
+        pass_auth=$(printf '%s\n' "$sshd_cfg" | awk '/^passwordauthentication / {print $2; exit}')
         if [ "$pass_auth" == "no" ]; then
             echo -e "  ${GREEN}✓${NC} Password authentication: disabled"
         else
-            echo -e "  ${YELLOW}⚠${NC} Password authentication: $pass_auth"
+            echo -e "  ${YELLOW}⚠${NC} Password authentication: ${pass_auth:-unknown}"
         fi
         
         # Max auth tries
-        max_tries=$(grep "^MaxAuthTries" /etc/ssh/sshd_config | awk '{print $2}')
+        max_tries=$(printf '%s\n' "$sshd_cfg" | awk '/^maxauthtries / {print $2; exit}')
         echo -e "  ${GREEN}✓${NC} Max auth tries: ${max_tries:-6}"
         
         # Port
-        ssh_port=$(grep "^Port" /etc/ssh/sshd_config | awk '{print $2}')
+        ssh_port=$(printf '%s\n' "$sshd_cfg" | awk '/^port / {print $2; exit}')
         echo -e "  ${GREEN}✓${NC} SSH port: ${ssh_port:-22}"
     else
-        echo -e "${RED}✗${NC} SSH config not found"
+        echo -e "${RED}✗${NC} sshd not found"
     fi
 }
 
@@ -267,9 +269,11 @@ print_summary() {
     fi
     
     # SSH
-    if [ -f /etc/ssh/sshd_config ]; then
-        root_login=$(grep "^PermitRootLogin" /etc/ssh/sshd_config | awk '{print $2}')
-        pass_auth=$(grep "^PasswordAuthentication" /etc/ssh/sshd_config | awk '{print $2}')
+    if command_exists sshd; then
+        local sshd_cfg
+        sshd_cfg=$(sshd -T 2>/dev/null || true)
+        root_login=$(printf '%s\n' "$sshd_cfg" | awk '/^permitrootlogin / {print $2; exit}')
+        pass_auth=$(printf '%s\n' "$sshd_cfg" | awk '/^passwordauthentication / {print $2; exit}')
         if [ "$root_login" == "no" ] && [ "$pass_auth" == "no" ]; then
             ((security_score++))
             echo -e "${GREEN}✓${NC} SSH: Hardened"

@@ -155,7 +155,7 @@
       - "═══════════════════════════════════════════════════════════"
       - "  API Gateway: https://{{ aldera_router_api_domain }} (internal :{{ aldera_router_billing_proxy_port }})"
       - "  9Router Admin: https://{{ aldera_router_admin_domain }} (internal :{{ aldera_router_9router_port }})"
-      - "  PostgreSQL: {{ aldera_router_postgres_container_name }}:5432 (database: {{ aldera_router_db_name }})"
+      - "  PostgreSQL: {{ aldera_router_db_host | default('postgres-db') }}:5432 (database: {{ aldera_router_db_name }})"
       - "  Billing Proxy Status: {{ aldera_router_proxy_info.container.State.Health.Status | default('unknown') }}"
       - "  Telegram Bot Status: {{ 'running' if (aldera_router_bot_info.container.State.Running | default(false)) else 'stopped' }}"
       - "═══════════════════════════════════════════════════════════"

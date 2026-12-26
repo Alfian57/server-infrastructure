@@ -11,8 +11,8 @@ security_ufw_logging_level: "low"  # off, low, medium, high, full
 # Ansible connection port to avoid drift between inventory and security rules.
 security_ssh_port: "{{ ansible_port | default(22) }}"
 
-# Allow NPM dashboard externally
-security_allow_npm_dashboard: true
+# Allow NPM dashboard externally (false = localhost 127.0.0.1:81 via SSH tunnel only)
+security_allow_npm_dashboard: false
 
 # Database external access (default: localhost only)
 security_allow_mysql_external: false
@@ -44,8 +44,8 @@ security_blacklist_ips: []
 # ==========================================
 # Fail2ban Configuration
 # ==========================================
-security_fail2ban_enable_nginx: true
-security_fail2ban_enable_docker: true
+security_fail2ban_enable_nginx: false
+security_fail2ban_enable_docker: false
 
 # Ban settings
 security_fail2ban_bantime: "1h"        # Duration of ban
@@ -73,8 +73,10 @@ security_ssh_defer_until_end: true
 # Authentication
 # no = disable all direct root SSH. Bootstrap may temporarily add a root key,
 # but production access should use a named sudo user.
-security_ssh_permit_root_login: "yes"
-security_ssh_password_authentication: "yes"   # Use key-based only
+security_ssh_permit_root_login: "no"
+security_ssh_password_authentication: "no"   # Use key-based only (Match User override for legacy users if configured)
+security_ssh_password_exception_users:
+  - dery
 security_ssh_max_auth_tries: 3
 security_ssh_max_sessions: 10
 

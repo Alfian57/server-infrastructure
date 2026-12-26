@@ -37,4 +37,7 @@ requires:
   - nginx
   - mysql
   - redis
-database_users: []
+database_users:
+  - database: '{{ vault_presensi_skansaba_web_db_database }}'
+    username: '{{ vault_presensi_skansaba_web_db_username }}'
+    password: '{{ vault_presensi_skansaba_web_db_password }}'

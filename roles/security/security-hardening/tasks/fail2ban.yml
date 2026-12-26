@@ -45,7 +45,14 @@
     owner: root
     group: root
   notify: Restart fail2ban
-  when: security_fail2ban_enable_nginx | default(true)
+  when: security_fail2ban_enable_nginx | default(false)
+
+- name: Remove disabled Fail2ban Nginx jail
+  ansible.builtin.file:
+    path: /etc/fail2ban/jail.d/nginx.local
+    state: absent
+  notify: Restart fail2ban
+  when: not (security_fail2ban_enable_nginx | default(false))
 
 # Docker Jail (prevent Docker abuse)
 - name: Create Fail2ban Docker jail
@@ -56,7 +63,14 @@
     owner: root
     group: root
   notify: Restart fail2ban
-  when: security_fail2ban_enable_docker | default(true)
+  when: security_fail2ban_enable_docker | default(false)
+
+- name: Remove disabled Fail2ban Docker jail
+  ansible.builtin.file:
+    path: /etc/fail2ban/jail.d/docker.local
+    state: absent
+  notify: Restart fail2ban
+  when: not (security_fail2ban_enable_docker | default(false))
 
 # Custom filters
 - name: Create custom Fail2ban filters
@@ -70,7 +84,7 @@
     - nginx-noproxy.conf
     - nginx-badbots.conf
   notify: Restart fail2ban
-  when: security_fail2ban_enable_nginx | default(true)
+  when: security_fail2ban_enable_nginx | default(false)
 
 # Action configuration (ban with UFW)
 - name: Configure Fail2ban action for UFW

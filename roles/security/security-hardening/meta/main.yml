@@ -24,8 +24,7 @@ galaxy_info:
     - fail2ban
     - ssh
 
-dependencies:
-  - role: users-setup
+dependencies: []
 
 # Required collections
 collections:

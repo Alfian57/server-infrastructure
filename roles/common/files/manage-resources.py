@@ -325,7 +325,7 @@ def cleanup_redis(app,env,containers):
 
 
 def decommission(payload):
-    if not payload.get('confirm_destroy_data'):raise ValueError('Explicit data deletion confirmation is required')
+    if payload.get('confirm_destroy_data') not in (True,'yes'):raise ValueError('Explicit data deletion confirmation is required')
     state=db.read_state();protected=protected_databases()
     # Validate the complete target set before removing any container or database.
     for app in payload['applications']:
@@ -333,7 +333,7 @@ def decommission(payload):
         env=env_file(app_directory(app['name'])/'.env')
         claims={k:list(v) for k,v in app.get('databases',{}).items()}
         actual=env.get('DB_DATABASE') or env.get('DB_NAME')
-        if actual:claims.setdefault('postgres' if 'postgres' in env.get('DB_HOST','') else 'mysql',[]).append(actual)
+        if actual:claims.setdefault('postgres' if 'postgres' in env.get('DB_HOST','') or env.get('DB_CONNECTION') in ('pgsql','postgres') else 'mysql',[]).append(actual)
         for engine,names in claims.items():
             for database in names:
                 if database in protected.get(engine,set()) or database in payload.get('retained_databases',{}).get(engine,[]):raise ValueError('Database is still claimed by a retained application')
@@ -341,6 +341,11 @@ def decommission(payload):
                 if owner and owner['app']!=app['name']:raise ValueError('Database belongs to another application')
                 if database in ('postgres','mysql','template0','template1','sys','information_schema','performance_schema'):raise ValueError('System database deletion prohibited')
     public=PublicResources(payload['credentials']);results=[]
+    all_volumes={}
+    volume_names=db.command(['docker','volume','ls','-q']).stdout.split()
+    if volume_names:
+        for info in json.loads(db.command(['docker','volume','inspect',*volume_names]).stdout):
+            all_volumes[info['Name']]=info.get('Labels') or {}
     for app in payload['applications']:
         name=app['name']
         if name not in RETIRED:raise ValueError('Not in the authorized retirement set')
@@ -348,17 +353,15 @@ def decommission(payload):
         redis_keys=cleanup_redis(app,env,containers)
         volumes={m['Name'] for c in containers for m in c['Mounts'] if m['Type']=='volume'}
         # Legacy volumes may remain after a disabled application's container was removed.
-        for volume in db.command(['docker','volume','ls','-q']).stdout.split():
-            info=json.loads(db.command(['docker','volume','inspect',volume]).stdout)[0]
-            labels=info.get('Labels') or {}
-            declared={v.split(':',1)[0] for v in app.get('volumes',[]) if not v.startswith(('/','.'))}
+        declared={v.split(':',1)[0] for v in app.get('volumes',[]) if not v.startswith(('/','.'))}
+        for volume,labels in list(all_volumes.items()):
             if labels.get('com.docker.compose.project')==name or volume in declared or volume in {name+'_'+v for v in declared}:
                 volumes.add(volume)
         for c in containers:db.command(['docker','rm','-f',c['Id']])
         databases={engine:set(values) for engine,values in app.get('databases',{}).items()}
         configured=env.get('DB_DATABASE') or env.get('DB_NAME')
         if configured:
-            engine='postgres' if 'postgres' in env.get('DB_HOST','') else 'mysql'
+            engine='postgres' if 'postgres' in env.get('DB_HOST','') or env.get('DB_CONNECTION') in ('pgsql','postgres') else 'mysql'
             databases.setdefault(engine,set()).add(configured)
         username=env.get('DB_USERNAME') or env.get('DB_USER')
         mysql_dbs={d for d in databases.get('mysql',set()) if '{{' not in d}
@@ -407,6 +410,7 @@ def decommission(payload):
             remaining=[c for c in inspect_all() if any(m.get('Name')==volume for m in c['Mounts'])]
             if remaining:raise ValueError('Volume is still mounted by another application')
             db.command(['docker','volume','rm',volume])
+            all_volumes.pop(volume,None)
         public.remove(app)
         if path.exists():shutil.rmtree(path)
         for log in Path('/var/log/docker-updates').glob(name+'.log*'):
@@ -415,8 +419,8 @@ def decommission(payload):
             target=backup_root/name
             if target.is_dir() and not target.is_symlink():shutil.rmtree(target)
         state['applications'].pop(name,None)
+        db.save_state(state)
         results.append({'application':name,'removed_databases':{k:sorted(v) for k,v in databases.items()},'removed_volumes':sorted(volumes),'removed_redis_keys':redis_keys,'removed_mysql_users':removed_mysql_users})
-    db.save_state(state)
     receipt=Path('/opt/docker-stack/.state/decommission.json')
     receipt.write_text(json.dumps(results,indent=2));receipt.chmod(0o640)
     return results

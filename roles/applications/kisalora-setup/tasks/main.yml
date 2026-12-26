@@ -30,7 +30,45 @@
     - { path: "{{ kisalora_backups_host }}", owner: "{{ kisalora_admin_user }}", group: "{{ kisalora_runtime_group }}", mode: "0750" }
     - { path: "{{ kisalora_secrets_host }}", owner: root, group: "{{ kisalora_runtime_gid }}", mode: "0750" }
 
-- name: kisalora-setup | Write protected one-off seed password files
+- name: kisalora-setup | Check whether initial production seed already completed
+  ansible.builtin.stat:
+    path: "{{ kisalora_operations_host }}/.seeded"
+  register: kisalora_seed_marker
+
+- name: kisalora-setup | Record whether initial seed is required
+  ansible.builtin.set_fact:
+    kisalora_needs_seed: "{{ not (kisalora_seed_marker.stat.exists | default(false)) }}"
+
+- name: kisalora-setup | Preserve running CI image SHA if already deployed on host
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import pathlib, re, sys
+        p = pathlib.Path(sys.argv[1])
+        if p.is_file():
+            for line in p.read_text(encoding="utf-8", errors="ignore").splitlines():
+                m = re.match(r"^KISALORA_WEB_IMAGE=.*:([0-9a-f]{40})$", line.strip())
+                if m:
+                    print(m.group(1))
+                    break
+      - "{{ kisalora_install_dir }}/.env"
+  register: kisalora_running_sha
+  changed_when: false
+  failed_when: false
+  when: not (kisalora_force_image_sha | default(false) | bool)
+
+- name: kisalora-setup | Set effective Kisalora image SHA without rolling back CI releases
+  ansible.builtin.set_fact:
+    kisalora_effective_image_sha: >-
+      {{
+        kisalora_running_sha.stdout | trim
+        if (kisalora_running_sha.stdout | default('') | trim) is regex('^[0-9a-f]{40}$')
+        else kisalora_image_sha
+      }}
+
+- name: kisalora-setup | Write protected one-off seed password files only before initial seed
   ansible.builtin.copy:
     content: "{{ item.value }}\n"
     dest: "{{ kisalora_secrets_host }}/{{ item.name }}"
@@ -41,8 +79,29 @@
     - { name: "seed-creator-password", value: "{{ vault_kisalora_seed_creator_password }}" }
     - { name: "seed-admin-password", value: "{{ vault_kisalora_seed_admin_password }}" }
   no_log: true
+  when: kisalora_needs_seed | bool
 
-- name: kisalora-setup | Render isolated Kisalora environment file
+- name: kisalora-setup | Render isolated Kisalora PostgreSQL environment file
+  ansible.builtin.template:
+    src: postgres.env.j2
+    dest: "{{ kisalora_install_dir }}/postgres.env"
+    owner: "{{ kisalora_admin_user }}"
+    group: "{{ kisalora_runtime_group }}"
+    mode: "0600"
+  register: kisalora_pg_env_render
+  no_log: true
+
+- name: kisalora-setup | Render isolated Kisalora Cloudflare Tunnel environment file
+  ansible.builtin.template:
+    src: tunnel.env.j2
+    dest: "{{ kisalora_install_dir }}/tunnel.env"
+    owner: "{{ kisalora_admin_user }}"
+    group: "{{ kisalora_runtime_group }}"
+    mode: "0600"
+  register: kisalora_tunnel_env_render
+  no_log: true
+
+- name: kisalora-setup | Render isolated Kisalora application environment file
   ansible.builtin.template:
     src: .env.j2
     dest: "{{ kisalora_install_dir }}/.env"
@@ -130,11 +189,6 @@
       - migrate
   register: kisalora_migration_result
 
-- name: kisalora-setup | Check whether initial production seed completed
-  ansible.builtin.stat:
-    path: "{{ kisalora_operations_host }}/.seeded"
-  register: kisalora_seed_marker
-
 - name: kisalora-setup | Run one-time production seed on fresh database
   ansible.builtin.command:
     argv:
@@ -147,7 +201,7 @@
       - run
       - --rm
       - seed
-  when: not kisalora_seed_marker.stat.exists
+  when: kisalora_needs_seed | bool
 
 - name: kisalora-setup | Record one-time seed completion marker
   ansible.builtin.file:
@@ -156,14 +210,22 @@
     owner: root
     group: "{{ kisalora_runtime_gid }}"
     mode: "0640"
-  when: not kisalora_seed_marker.stat.exists
+  when: kisalora_needs_seed | bool
+
+- name: kisalora-setup | Remove one-off plaintext seed password files after seeding
+  ansible.builtin.file:
+    path: "{{ kisalora_secrets_host }}/{{ item }}"
+    state: absent
+  loop:
+    - seed-creator-password
+    - seed-admin-password
 
 - name: kisalora-setup | Deploy isolated web, worker, internal nginx, and Cloudflare tunnel
   community.docker.docker_compose_v2:
     project_src: "{{ kisalora_install_dir }}"
     pull: missing
     remove_orphans: true
-    recreate: "{{ 'always' if (kisalora_env_render.changed or kisalora_nginx_render.changed or kisalora_compose_render.changed) else 'auto' }}"
+    recreate: "{{ 'always' if (kisalora_env_render.changed or kisalora_pg_env_render.changed or kisalora_tunnel_env_render.changed or kisalora_nginx_render.changed or kisalora_compose_render.changed) else 'auto' }}"
     state: present
     wait: true
 

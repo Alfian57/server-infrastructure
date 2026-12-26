@@ -23,8 +23,7 @@ galaxy_info:
     - cache
     - docker
 
-dependencies:
-  - role: docker-setup
+dependencies: []
 
 # Required collections
 collections:

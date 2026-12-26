@@ -17,7 +17,7 @@ services:
     command: redis-server --save 60 1 --loglevel warning --requirepass ${REDIS_PASSWORD}
 {% endif %}
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -33,7 +33,7 @@ services:
     labels:
       - "autoheal=true"
 
-{% if redis_enable_commander | default(true) %}
+{% if redis_enable_commander | default(false) %}
   redis-commander:
     container_name: redis-commander
     image: rediscommander/redis-commander:{{ redis_commander_version | default('latest') }}

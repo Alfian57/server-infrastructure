@@ -24,7 +24,7 @@ proxy:
   scheme: http
   forward_host: sistertika-uty-api
   forward_port: 8080
-  caching_enabled: true
+  caching_enabled: false
   websocket_support: false
   cloudflare_flexible: true
 dns:

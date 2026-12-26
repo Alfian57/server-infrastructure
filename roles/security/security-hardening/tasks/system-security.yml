@@ -65,8 +65,8 @@
     - { name: "net.ipv4.tcp_keepalive_probes", value: "5" }
     - { name: "net.ipv4.tcp_keepalive_intvl", value: "15" }
     
-    # Increase system IP port limits
-    - { name: "net.ipv4.ip_local_port_range", value: "2000 65535" }
+    # Standard ephemeral port range (avoid colliding with app/service ports)
+    - { name: "net.ipv4.ip_local_port_range", value: "32768 60999" }
     
     # Increase TCP max buffer size
     - { name: "net.core.rmem_max", value: "134217728" }
@@ -121,13 +121,13 @@
     path: "{{ item.path }}"
     mode: "{{ item.mode }}"
     owner: root
-    group: root
+    group: "{{ item.group | default('root') }}"
   loop:
-    - { path: "/etc/passwd", mode: "0644" }
-    - { path: "/etc/shadow", mode: "0640" }
-    - { path: "/etc/group", mode: "0644" }
-    - { path: "/etc/gshadow", mode: "0640" }
-    - { path: "/etc/ssh/sshd_config", mode: "0600" }
+    - { path: "/etc/passwd", mode: "0644", group: "root" }
+    - { path: "/etc/shadow", mode: "0640", group: "shadow" }
+    - { path: "/etc/group", mode: "0644", group: "root" }
+    - { path: "/etc/gshadow", mode: "0640", group: "shadow" }
+    - { path: "/etc/ssh/sshd_config", mode: "0600", group: "root" }
   ignore_errors: true
 
 # Disable unnecessary services

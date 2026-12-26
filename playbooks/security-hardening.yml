@@ -6,6 +6,8 @@
   vars_files:
     - ../platform/vars.yml
     - ../platform/vault.yml
+  vars:
+    security_ssh_defer_until_end: false
   environment:
     INFRA_LOCK_TOKEN: '{{ infra_lock_token | default("") }}'
   pre_tasks:

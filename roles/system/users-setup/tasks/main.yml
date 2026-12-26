@@ -138,7 +138,7 @@
     state: directory
     owner: "{{ deploy_user | default('deployer') }}"
     group: docker
-    mode: "0770"
+    mode: "0750"
   when: docker_stack_base is defined
 
 # NOTE: Reboot is NOT needed for user changes
@@ -153,5 +153,5 @@
 
 - name: Display reboot notice if required
   ansible.builtin.debug:
-    msg: "⚠️  System reboot is required (kernel/driver updates). Run 'make reboot' when ready."
+    msg: "⚠️  System reboot is required (kernel/driver updates). Schedule a reboot manually when ready."
   when: reboot_required_file.stat.exists

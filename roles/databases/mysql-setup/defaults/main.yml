@@ -8,7 +8,7 @@ mysql_network: mysql_network
 mysql_memory_limit: 1G
 mysql_memory_reservation: 512M
 mysql_custom_config: false
-mysql_enable_phpmyadmin: true
+mysql_enable_phpmyadmin: false
 phpmyadmin_version: 5.2.2
 phpmyadmin_port: '8081'
 phpmyadmin_upload_limit: 50M

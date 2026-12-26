@@ -8,6 +8,7 @@
     quiet: true
 
 - name: Inspect existing Redis container
+  no_log: true
   community.docker.docker_container_info:
     name: redis-server
   register: redis_existing_container
@@ -73,7 +74,14 @@
   when: not (ansible_check_mode and (redis_compose_changed.changed or redis_env_changed.changed))
   register: redis_container
 
-- name: Wait for Redis container to be ready
-  ansible.builtin.wait_for:
-    timeout: 30
-  when: redis_container.changed
+- name: Wait for Redis container to be healthy
+  no_log: true
+  community.docker.docker_container_info:
+    name: redis-server
+  register: redis_health_info
+  until: >
+    redis_health_info.container.State.Health.Status is defined and
+    redis_health_info.container.State.Health.Status == "healthy"
+  retries: 12
+  delay: 5
+  when: not ansible_check_mode

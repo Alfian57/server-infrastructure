@@ -51,4 +51,4 @@ requires:
 database_users:
   - database: '{{ vault_aldera_staging_db_database | default(''aldera_tech_staging'') }}'
     username: '{{ vault_aldera_staging_db_username | default(''aldera_tech_staging'') }}'
-    password: '{{ vault_aldera_staging_db_password | default(vault_aldera_db_password) }}'
+    password: '{{ vault_aldera_staging_db_password }}'

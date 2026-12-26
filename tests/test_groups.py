@@ -182,6 +182,56 @@ class OwnershipTests(unittest.TestCase):
         payload={'confirm_destroy_data':True,'applications':[{'name':'guardian-lab'}]}
         with self.assertRaisesRegex(ValueError,'authorized retirement'):resources.decommission(payload)
 
+    def test_retirement_rejects_falsy_string_confirmations(self):
+        for bad in (False,None,'','no','false','0','yes-please'):
+            with self.subTest(confirm=bad),self.assertRaisesRegex(ValueError,'Explicit data deletion confirmation'):
+                resources.decommission({'confirm_destroy_data':bad,'applications':[]})
+
+    def test_retirement_batches_volume_inspection_once(self):
+        payload={'confirm_destroy_data':'yes',
+                 'applications':[{'name':'campus-project-hub-web'},{'name':'pos-soto-saben','volumes':['pos_soto_saben_storage:/var/www/storage']}],
+                 'retained_databases':{},'credentials':{}}
+        commands=[]
+        def fake_cmd(args,*a,**kw):
+            commands.append(args)
+            if args[:3]==['docker','volume','ls']:
+                return subprocess.CompletedProcess(args,0,stdout='pos_soto_saben_storage\nother_vol\n',stderr='')
+            if args[:3]==['docker','volume','inspect']:
+                return subprocess.CompletedProcess(args,0,stdout=json.dumps([
+                    {'Name':'pos_soto_saben_storage','Labels':{}},
+                    {'Name':'other_vol','Labels':{'com.docker.compose.project':'other'}}
+                ]),stderr='')
+            return subprocess.CompletedProcess(args,0,stdout='',stderr='')
+        receipt_dir=Path(self.directory.name)/'state_batch'
+        receipt_dir.mkdir(exist_ok=True)
+        orig_path=Path
+        def patched_path(arg,*rest):
+            if arg=='/opt/docker-stack/.state/decommission.json':
+                return receipt_dir/'decommission.json'
+            if arg in ('/var/log/docker-updates','/opt/docker-stack/backups','/var/backups/docker-stack'):
+                return receipt_dir/orig_path(arg).name
+            return orig_path(arg,*rest)
+        with mock.patch.object(resources,'PublicResources'), \
+             mock.patch.object(resources,'inspect_all',return_value=[]), \
+             mock.patch.object(resources.db,'command',side_effect=fake_cmd), \
+             mock.patch.object(resources,'Path',side_effect=patched_path):
+            result=resources.decommission(payload)
+        inspect_calls=[c for c in commands if c[:3]==['docker','volume','inspect']]
+        self.assertEqual(len(inspect_calls),1)
+        self.assertEqual(result[1]['removed_volumes'],['pos_soto_saben_storage'])
+
+    def test_all_vault_examples_parse_and_cover_required_vector_web_keys(self):
+        import yaml
+        examples=[ROOT/'platform/vault.yml.example',*(ROOT/'projects').glob('*/vault.yml.example')]
+        self.assertEqual(len(examples),7)
+        for ex in examples:
+            data=yaml.safe_load(ex.read_text(encoding='utf-8')) or {}
+            self.assertIsInstance(data,dict,str(ex))
+            self.assertGreater(len(data),0,str(ex))
+        lomba_ex=yaml.safe_load((ROOT/'projects/lomba/vault.yml.example').read_text(encoding='utf-8'))
+        self.assertIn('vault_lomba_vector_web_db_password',lomba_ex)
+        self.assertIn('vault_lomba_vector_web_better_auth_secret',lomba_ex)
+
     def test_retirement_rejects_symlinked_application_directory(self):
         (self.base/'posyandu').symlink_to(self.base.parent,target_is_directory=True)
         with self.assertRaisesRegex(ValueError,'symlink'):resources.app_directory('posyandu')

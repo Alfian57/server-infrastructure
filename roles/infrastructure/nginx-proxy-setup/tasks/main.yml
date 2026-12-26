@@ -61,6 +61,7 @@
   community.docker.docker_compose_v2:
     project_src: '{{ npm_install_dir }}'
     state: present
+    recreate: '{{ ''always'' if docker_compose_file.changed else ''auto'' }}'
     pull: '{{ ''always'' if docker_compose_file.changed else ''policy'' }}'
   when: not (ansible_check_mode and docker_compose_file.changed)
   register: npm_container
@@ -69,7 +70,7 @@
   block:
     - name: Wait for nginx-proxy-manager web interface to be ready
       ansible.builtin.uri:
-        url: http://{{ ansible_default_ipv4.address }}:81
+        url: http://127.0.0.1:81
         method: GET
         status_code:
           - 200
@@ -117,7 +118,7 @@
       when: npm_health_check.status not in [200, 302]
     - name: Wait for API to be fully ready
       ansible.builtin.uri:
-        url: http://{{ ansible_default_ipv4.address }}:81/api/schema
+        url: http://127.0.0.1:81/api/schema
         method: GET
         status_code: 200
         timeout: 5
@@ -128,7 +129,7 @@
       failed_when: false
     - name: Wait for configured admin credentials to be accepted
       ansible.builtin.uri:
-        url: http://{{ ansible_default_ipv4.address }}:81/api/tokens
+        url: http://127.0.0.1:81/api/tokens
         method: POST
         body_format: json
         body:
@@ -148,7 +149,7 @@
     - name: Try legacy default admin credentials
       when: current_auth_check.status | default(0) != 200
       ansible.builtin.uri:
-        url: http://{{ ansible_default_ipv4.address }}:81/api/tokens
+        url: http://127.0.0.1:81/api/tokens
         method: POST
         body_format: json
         body:
@@ -167,7 +168,7 @@
       no_log: true
     - name: Update legacy admin user credentials
       ansible.builtin.uri:
-        url: http://{{ ansible_default_ipv4.address }}:81/api/users/1
+        url: http://127.0.0.1:81/api/users/1
         method: PUT
         headers:
           Authorization: Bearer {{ legacy_auth_response.json.token }}
@@ -185,7 +186,7 @@
         - legacy_auth_response.status | default(0) == 200
     - name: Update legacy admin password
       ansible.builtin.uri:
-        url: http://{{ ansible_default_ipv4.address }}:81/api/users/1/auth
+        url: http://127.0.0.1:81/api/users/1/auth
         method: PUT
         headers:
           Authorization: Bearer {{ legacy_auth_response.json.token }}
@@ -205,7 +206,7 @@
         - legacy_auth_response.status | default(0) == 200
     - name: Verify configured admin credentials
       ansible.builtin.uri:
-        url: http://{{ ansible_default_ipv4.address }}:81/api/tokens
+        url: http://127.0.0.1:81/api/tokens
         method: POST
         body_format: json
         body:
@@ -233,7 +234,7 @@
         | default(0) != 200)
     - name: Get authentication token
       ansible.builtin.uri:
-        url: http://{{ ansible_default_ipv4.address }}:81/api/tokens
+        url: http://127.0.0.1:81/api/tokens
         method: POST
         body_format: json
         body:
@@ -270,13 +271,14 @@
         npm_running_version_raw: '{{ npm_running_version_command.stdout | default('''') | trim }}'
     - name: Get existing proxy hosts
       ansible.builtin.uri:
-        url: http://{{ ansible_default_ipv4.address }}:81/api/nginx/proxy-hosts
+        url: http://127.0.0.1:81/api/nginx/proxy-hosts
         method: GET
         headers:
           Authorization: Bearer {{ npm_auth_token }}
         status_code: 200
       register: existing_proxy_hosts
       when: proxy_hosts is defined
+      no_log: true
     - name: Build list of desired domain names
       ansible.builtin.set_fact:
         npm_desired_domains_full: "{{\n  (proxy_hosts | selectattr('domains', 'defined') | map(attribute='domains')\
@@ -286,16 +288,17 @@
       when: proxy_hosts is defined
     - name: Get existing SSL certificates
       ansible.builtin.uri:
-        url: http://{{ ansible_default_ipv4.address }}:81/api/nginx/certificates
+        url: http://127.0.0.1:81/api/nginx/certificates
         method: GET
         headers:
           Authorization: Bearer {{ npm_auth_token }}
         status_code: 200
       register: existing_certificates
       when: proxy_hosts is defined
+      no_log: true
     - name: Create or update proxy hosts (without SSL first)
       ansible.builtin.uri:
-        url: http://{{ ansible_default_ipv4.address }}:81/api/nginx/proxy-hosts{% if existing_host_id %}/{{ existing_host_id
+        url: http://127.0.0.1:81/api/nginx/proxy-hosts{% if existing_host_id %}/{{ existing_host_id
           }}{% endif %}
         method: '{% if existing_host_id %}PUT{% else %}POST{% endif %}'
         headers:
@@ -338,6 +341,7 @@
       register: proxy_host_created
       loop: '{{ proxy_hosts }}'
       when: proxy_hosts is defined
+      no_log: true
     - name: Wait for proxy hosts to be accessible (for Let's Encrypt validation)
       ansible.builtin.wait_for:
         host: '{{ ansible_default_ipv4.address }}'
@@ -437,13 +441,14 @@
       when: dns_propagation_check.results is defined
     - name: Refresh proxy hosts after base sync
       ansible.builtin.uri:
-        url: http://{{ ansible_default_ipv4.address }}:81/api/nginx/proxy-hosts
+        url: http://127.0.0.1:81/api/nginx/proxy-hosts
         method: GET
         headers:
           Authorization: Bearer {{ npm_auth_token }}
         status_code: 200
       register: current_proxy_hosts
       when: proxy_hosts is defined
+      no_log: true
     - name: Identify domains that need Let's Encrypt HTTP-01
       ansible.builtin.set_fact:
         letsencrypt_http_domains: '{{ proxy_hosts | rejectattr(''cloudflare_flexible'', ''defined'') | selectattr(''generate_ssl'',
@@ -626,7 +631,7 @@
       when: proxy_hosts is defined
     - name: Request Let's Encrypt SSL certificates
       ansible.builtin.uri:
-        url: http://{{ ansible_default_ipv4.address }}:81/api/nginx/certificates
+        url: http://127.0.0.1:81/api/nginx/certificates
         method: POST
         headers:
           Authorization: Bearer {{ npm_auth_token }}
@@ -841,16 +846,17 @@
       when: ssl_cert_request.changed | default(false)
     - name: Get updated SSL certificates list
       ansible.builtin.uri:
-        url: http://{{ ansible_default_ipv4.address }}:81/api/nginx/certificates
+        url: http://127.0.0.1:81/api/nginx/certificates
         method: GET
         headers:
           Authorization: Bearer {{ npm_auth_token }}
         status_code: 200
       register: updated_certificates
       when: proxy_hosts is defined
+      no_log: true
     - name: Update proxy hosts with SSL enabled
       ansible.builtin.uri:
-        url: http://{{ ansible_default_ipv4.address }}:81/api/nginx/proxy-hosts/{{ proxy_host_id }}
+        url: http://127.0.0.1:81/api/nginx/proxy-hosts/{{ proxy_host_id }}
         method: PUT
         headers:
           Authorization: Bearer {{ npm_auth_token }}
@@ -896,6 +902,7 @@
         - proxy_hosts is defined
         - certificate_id | int > 0
         - proxy_host_id != ''
+      no_log: true
     - name: Disable generated error logs for sensitive proxy hosts
       ansible.builtin.command:
         argv:
@@ -1014,7 +1021,7 @@
 
           ╠════════════════════════════════════════════════════════════════╣
 
-          ║ Admin Panel: http://{{ ansible_default_ipv4.address }}:81
+          ║ Admin Panel: http://127.0.0.1:81
 
           ║ Username: {{ npm_admin_email }}
 

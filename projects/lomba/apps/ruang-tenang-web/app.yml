@@ -19,7 +19,7 @@ ci:
     NEXT_PUBLIC_ALLOWED_IMAGE_HOSTS:
       value: api.ruang-tenang.my.id
     NEXT_PUBLIC_MIDTRANS_ENV:
-      value: production
+      value: sandbox
     NEXT_PUBLIC_DUITKU_ENV:
       value: sandbox
 networks:

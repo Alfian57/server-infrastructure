@@ -36,7 +36,7 @@ import json, os, sys
 with open(sys.argv[1], 'w') as f:
     json.dump({'pid':int(sys.argv[2]), 'token':sys.argv[3]}, f)
 PY
-trap 'rm -f -- "$lease"; rm -rf -- "/opt/docker-stack/.registry/$INFRA_LOCK_TOKEN"' EXIT
+trap 'rm -f -- "$lease"; rm -rf -- "/opt/docker-stack/.registry/$INFRA_LOCK_TOKEN"' EXIT INT TERM HUP
 if [[ "${1:-}" == --hold ]]; then
   printf 'LOCKED %s\n' "$INFRA_LOCK_TOKEN"
   cat >/dev/null

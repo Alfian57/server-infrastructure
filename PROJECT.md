@@ -13,7 +13,7 @@
 - **Container Infrastructure & System**:
   - `roles/infrastructure/docker-setup/`: Unified Docker daemon configuration (`daemon.json.j2`) managing logging rotation, storage drivers, live-restore, and security parameters.
   - `roles/applications/portfolio-apps/`: Consolidated portfolio application deployment managing compose execution and templated `.env` generation.
-- **Aldera Multi-Stack Staging Architecture (VPS 45.66.153.149)**:
+- **Aldera Multi-Stack Staging Architecture**:
   - Router staging is selected explicitly through `make infra ACTION=deploy APP=aldera-router-staging`.
   - Aldera web staging is selected explicitly through `make infra ACTION=deploy APP=aldera-tech-staging`.
   - Token Mappings:
@@ -62,7 +62,7 @@
 ## Interface Contracts
 
 ### 1. Per-group application catalogue ↔ `roles/applications/portfolio-apps/`
-- `env_template`: Relative path from repository root, e.g. `roles/applications/portfolio-apps/templates/<app>.env.j2`.
+- `env_template`: Relative path from repository root, e.g. `projects/<group>/apps/<app>/.env.j2`.
 - `portfolio-apps/tasks/deploy-one.yml` resolves:
   `src: "{{ playbook_dir }}/../{{ app_env_template }}"`
 - `scripts/app-catalog.py` verifies existence and git tracking of `PROJECT_DIR / env_template`.
@@ -106,45 +106,38 @@
 
 ## Code Layout
 ```
-/home/alfiang/Projects/server-infra-with-ansible/
-├── .github/
-│   └── workflows/
-│       └── lint-and-audit.yml             # M4: CI/CD workflow
-├── group_vars/
-│   └── all/
-│       ├── apps.yml                       # M1/M2: Application catalog & domain configs
-│       ├── vars.yml                       # Non-sensitive variables
-│       └── vault.yml                      # Encrypted secrets
+server-infrastructure/
+├── .github/workflows/
+│   ├── lint-and-audit.yml
+│   ├── operations.yml
+│   └── validate-pr-target.yml
+├── platform/
+│   ├── catalog.yml
+│   ├── vars.yml
+│   └── vault.yml
+├── projects/
+│   ├── index.yml
+│   └── <group>/ (personal, uty, lomba, alderatech, gamblock-ai, kisalora)
+│       ├── AGENTS.md
+│       ├── vars.yml
+│       ├── vault.yml
+│       └── apps/<app>/{app.yml,.env.j2}
 ├── playbooks/
-│   └── infra.py                           # Single operator-facing dispatcher
 ├── roles/
-│   ├── applications/
-│   │   ├── file-pod-api-setup/            # M1: Static files/.env removed
-│   │   └── portfolio-apps/
-│   │       └── templates/
-│   │           ├── aldera.env.j2          # M1/M2: Consolidated templates
-│   │           ├── sistertika-uty-api.env.j2
-│   │           └── sistertika-uty-web.env.j2
-│   ├── databases/
-│   │   ├── mysql-setup/                   # M1: files/compose & vars/main.yml removed
-│   │   ├── postgres-setup/                # M1: files/compose & vars/main.yml removed
-│   │   └── redis-setup/                   # M1: files/compose & vars/main.yml removed
-│   ├── infrastructure/
-│   │   ├── autoheal-setup/                # M1: files/compose removed
-│   │   ├── docker-setup/
-│   │   │   └── templates/
-│   │   │       └── daemon.json.j2         # M1: Unified daemon template
-│   │   └── nginx-proxy-setup/             # M1/M2: defaults/main.yml, multi-domain routing
-│   └── system/
-│       ├── swap-setup/                    # M1: defaults/main.yml, meta/main.yml, mount fix
-│       └── update-apt/                    # M1: vars/main.yml removed
+│   ├── applications/{aldera-router-setup,guardian-lab-setup,kisalora-setup,portfolio-apps,pui-setup}
+│   ├── common/files/
+│   ├── databases/{mysql-setup,postgres-setup,redis-setup}
+│   ├── infrastructure/{autoheal-setup,cloudflare-warp-setup,docker-setup,host-profile,minio-setup,nginx-proxy-setup}
+│   ├── security/security-hardening/
+│   ├── shared-runtime/
+│   └── system/{update-apt,users-setup}
 ├── scripts/
-│   ├── app-catalog.py                     # M2/M3: Multi-zone & list-based dns parsing
-│   ├── check-cloud-services.sh            # M3: Pagination & obsolete record warnings
-│   ├── config.sh                          # Helper functions & domain loader
-│   ├── env-contracts.py                   # Contract verification
-│   ├── repo-audit.py                      # Repository audit verification
-│   ├── infra.py                           # Unified operator action dispatcher
-│   └── check-cloud-services.sh            # Runtime service metadata check
+│   ├── infra.py
+│   ├── catalog.py
+│   ├── app-catalog.py
+│   ├── deploy.py
+│   ├── env-contracts.py
+│   ├── repo-audit.py
+│   └── check-cloud-services.sh
 └── Makefile                               # Single operator entry point: make infra ACTION=...
 ```

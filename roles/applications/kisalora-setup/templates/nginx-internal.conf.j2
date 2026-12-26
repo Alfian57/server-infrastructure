@@ -39,6 +39,11 @@ http {
         client_max_body_size 95m;
         resolver 127.0.0.11 valid=10s ipv6=off;
 
+        location = /healthz {
+            access_log off;
+            return 200 "ok\n";
+        }
+
         location ^~ /api/internal/ {
             return 404;
         }

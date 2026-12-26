@@ -58,6 +58,46 @@
     group: root
   register: postgres_compose_changed
 
+- name: Reconcile PostgreSQL superuser password before container recreate when rotating credentials
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import json, subprocess, sys
+        payload = json.load(sys.stdin)
+        user = payload["user"]
+        new_pwd = payload["new_password"]
+        def check_tcp(pwd):
+            cmd = ["docker", "exec", "-i", "--user", "postgres", "postgres-db", "sh", "-c",
+                   'IFS= read -r PGPASSWORD; export PGPASSWORD; exec psql -h 127.0.0.1 -U "$1" -d postgres -Atc "SELECT 1"', "sh", user]
+            return subprocess.run(cmd, input=pwd + "\n", text=True, capture_output=True)
+        if check_tcp(new_pwd).returncode == 0:
+            print("UNCHANGED")
+            sys.exit(0)
+        ident = '"' + user.replace('"', '""') + '"'
+        lit = "'" + new_pwd.replace("'", "''") + "'"
+        rot = subprocess.run(
+            ["docker", "exec", "-i", "--user", "postgres", "postgres-db", "psql", "-v", "ON_ERROR_STOP=1", "-U", user, "-d", "postgres"],
+            input=f"ALTER ROLE {ident} WITH PASSWORD {lit};\n",
+            text=True, capture_output=True,
+        )
+        if rot.returncode != 0:
+            print("Failed to rotate PostgreSQL superuser password: " + rot.stderr.strip(), file=sys.stderr)
+            sys.exit(1)
+        if check_tcp(new_pwd).returncode != 0:
+            print("PostgreSQL superuser password verification failed after rotation", file=sys.stderr)
+            sys.exit(1)
+        print("ROTATED")
+    stdin: "{{ {'user': postgres_admin_user, 'new_password': vault_postgres_password} | to_json }}"
+  register: postgres_root_rotation
+  changed_when: "'ROTATED' in (postgres_root_rotation.stdout | default(''))"
+  no_log: true
+  when:
+    - not ansible_check_mode
+    - postgres_existing_container.exists | default(false)
+    - postgres_existing_container.container.State.Running | default(false)
+
 - name: Generate .env from vault credentials
   ansible.builtin.template:
     src: ".env.j2"
@@ -73,6 +113,8 @@
     project_src: "{{ docker_stack_databases }}/postgres"
     env_files: "{{ docker_stack_databases }}/postgres/.env"
     state: present
+    remove_orphans: true
+    recreate: "{{ 'always' if (postgres_env_changed.changed | default(false)) else 'auto' }}"
     pull: "{{ 'always' if postgres_compose_changed.changed else 'policy' }}"
   when: not (ansible_check_mode and (postgres_compose_changed.changed or postgres_env_changed.changed))
   register: postgres_container

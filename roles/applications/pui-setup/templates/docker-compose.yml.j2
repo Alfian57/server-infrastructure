@@ -7,6 +7,12 @@ services:
       pui-api-service:
         condition: service_healthy
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 256M
     networks:
       - {{ nginx_proxy_network }}
     healthcheck:
@@ -26,6 +32,12 @@ services:
       - .env
     user: "10001:20000"
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 512M
     volumes:
       - pui_uds:/var/run/pui/uds
     networks:
@@ -41,8 +53,26 @@ services:
   pui-vault-core:
     image: {{ pui_vault_image }}
     container_name: pui-vault-core
-    env_file:
-      - .env
+    environment:
+      UDS_PATH: /var/run/pui/uds/vault-core.sock
+      VAULT_UDS_PATH: /var/run/pui/uds/vault-core.sock
+      SECURITY_EVENTS_UDS_PATH: /var/run/pui/uds/security-events.sock
+      SECURITY_EVENTS_ALLOWED_UIDS: "10001,10002"
+      VAULT_CHUNK_ROOT: /var/lib/pui/chunks
+      BADGER_PATH: /var/lib/pui/badger
+      CHUNK_ROOT: /var/lib/pui/chunks
+      FASTCDC_MIN_CHUNK_SIZE: "65536"
+      FASTCDC_AVG_CHUNK_SIZE: "262144"
+      FASTCDC_MAX_CHUNK_SIZE: "1048576"
+      UDS_OWNER_UID: "10002"
+      UDS_OWNER_GID: "20000"
+      UDS_ALLOWED_UIDS: "10001"
+      STRICT_DOWNLOAD_VERIFY: "{{ pui_strict_download_verify | default('true') }}"
+      STRICT_VERIFY_MAX_BYTES: "{{ pui_strict_verify_max_bytes | default('67108864') }}"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
     command:
       - sh
       - -c

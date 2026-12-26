@@ -16,7 +16,7 @@ services:
       - -c
       - log_min_duration_statement=500
     env_file:
-      - .env
+      - postgres.env
     volumes:
       - kisalora_postgres_data:/var/lib/postgresql/data
     networks:
@@ -47,6 +47,7 @@ services:
     networks:
       - kisalora_internal
 
+{% if kisalora_needs_seed | default(false) %}
   seed:
     image: ${KISALORA_DATABASE_IMAGE}
     profiles: ["maintenance"]
@@ -61,6 +62,7 @@ services:
     secrets:
       - seed-creator-password
       - seed-admin-password
+{% endif %}
 
   web:
     image: ${KISALORA_WEB_IMAGE}
@@ -183,8 +185,8 @@ services:
       nginx:
         condition: service_healthy
     command: ["tunnel", "--no-autoupdate", "run"]
-    environment:
-      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
+    env_file:
+      - tunnel.env
     networks:
       - kisalora_internal
       - kisalora_egress
@@ -207,8 +209,10 @@ networks:
   kisalora_egress:
     driver: bridge
 
+{% if kisalora_needs_seed | default(false) %}
 secrets:
   seed-creator-password:
     file: {{ kisalora_secrets_host }}/seed-creator-password
   seed-admin-password:
     file: {{ kisalora_secrets_host }}/seed-admin-password
+{% endif %}

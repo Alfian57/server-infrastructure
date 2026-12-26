@@ -44,4 +44,7 @@ requires:
   - nginx
   - postgres
   - minio
-database_users: []
+database_users:
+  - database: file_pod
+    username: '{{ vault_file_pod_api_db_username }}'
+    password: '{{ vault_file_pod_api_db_password }}'
