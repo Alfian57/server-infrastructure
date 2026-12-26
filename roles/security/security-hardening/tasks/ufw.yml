@@ -28,17 +28,40 @@
     direction: routed
     policy: deny
 
-# SSH Access (Rate limited to prevent brute force)
-# UFW 'limit' rule allows connections but rate-limits them (6 per 30 seconds)
-- name: Rate limit SSH connections on port 22
-  community.general.ufw:
-    rule: limit
-    port: "22"
-    proto: tcp
-    comment: "SSH access (rate limited)"
-  when: security_ssh_port | int == 22
+# SSH Access
+# Detect actual sshd listening ports (critical on NAT-forwarded VPS hosts where
+# external VPS_SSH_PORT forwards to internal port 22). Never delete any port
+# sshd is actively listening on; Fail2ban sshd jail handles brute-force bans.
+- name: Detect active sshd listening ports
+  ansible.builtin.command:
+    cmd: sh -c "sshd -T 2>/dev/null | awk '/^port / {print \$2}' | sort -u"
+  register: security_sshd_listening_ports_cmd
+  changed_when: false
+  failed_when: false
 
-- name: Remove legacy public SSH port 22 rule when custom SSH port is active
+- name: Build effective SSH firewall ports list
+  ansible.builtin.set_fact:
+    security_ufw_ssh_ports: >-
+      {{
+        (
+          (security_sshd_listening_ports_cmd.stdout_lines | default([]))
+          + [security_ssh_port | string]
+        )
+        | map('string')
+        | select('match', '^[0-9]+$')
+        | unique
+        | list
+      }}
+
+- name: Allow SSH on all active sshd and configured ports
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+    comment: "SSH access (protected by Fail2ban)"
+  loop: "{{ security_ufw_ssh_ports }}"
+
+- name: Remove legacy public SSH port 22 rule only when sshd is NOT listening on port 22
   community.general.ufw:
     rule: "{{ item }}"
     port: "22"
@@ -47,24 +70,9 @@
   loop:
     - allow
     - limit
-  when: security_ssh_port | int != 22
-  failed_when: false
-
-- name: Rate limit SSH on custom port
-  community.general.ufw:
-    rule: limit
-    port: "{{ security_ssh_port }}"
-    proto: tcp
-    comment: "SSH access (rate limited on custom port)"
-  when: security_ssh_port | int != 22
-
-- name: Remove non-rate-limited allow rule on custom SSH port
-  community.general.ufw:
-    rule: allow
-    port: "{{ security_ssh_port }}"
-    proto: tcp
-    delete: true
-  when: security_ssh_port | int != 22
+  when:
+    - security_ssh_port | int != 22
+    - "'22' not in security_ufw_ssh_ports"
   failed_when: false
 
 # Web Traffic
