@@ -30,6 +30,7 @@ dns:
     - '@'
     - www
 ci:
+  inherit_defaults: false
   variables:
     ENABLE_CI_TESTS:
       value: 'false'

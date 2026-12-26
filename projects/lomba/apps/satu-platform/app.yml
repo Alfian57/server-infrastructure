@@ -13,6 +13,17 @@ build:
 env_template: projects/lomba/apps/satu-platform/.env.j2
 env_contract:
   required: false
+ci:
+  inherit_defaults: false
+  secrets:
+    VPS_HOST:
+      source: runtime:vps_host
+    VPS_USER:
+      source: runtime:ci_deploy_user
+    VPS_SSH_PORT:
+      source: runtime:vps_ssh_port
+    VPS_KEY:
+      source: runtime:vps_key
 networks:
   - nginx_proxy_manager_network
   - mysql_network

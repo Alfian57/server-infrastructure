@@ -14,14 +14,6 @@ ci:
       source: vault:vault_ruang_tenang_web_api_url
     NEXT_PUBLIC_API_URL:
       source: vault:vault_ruang_tenang_web_api_url
-    NEXT_PUBLIC_APP_TIMEZONE:
-      value: Asia/Jakarta
-    NEXT_PUBLIC_ALLOWED_IMAGE_HOSTS:
-      value: api.ruang-tenang.my.id
-    NEXT_PUBLIC_MIDTRANS_ENV:
-      value: sandbox
-    NEXT_PUBLIC_DUITKU_ENV:
-      value: sandbox
 networks:
   - nginx_proxy_manager_network
 proxy:

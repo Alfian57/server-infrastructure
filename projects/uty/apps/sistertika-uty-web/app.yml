@@ -10,7 +10,16 @@ build:
   dockerfile: Dockerfile
   workflow: deploy.yml
 ci:
+  inherit_defaults: false
   secrets:
+    VPS_HOST:
+      source: runtime:vps_host
+    VPS_USER:
+      source: runtime:ci_deploy_user
+    VPS_SSH_PORT:
+      source: runtime:vps_ssh_port
+    VPS_KEY:
+      source: runtime:vps_key
     NEXT_PUBLIC_API_URL:
       source: vault:vault_sistertika_uty_web_api_url
 app_port: 3000
