@@ -16,9 +16,6 @@ applications:
   vector-web: lomba
   aldera-tech: alderatech
   aldera-tech-staging: alderatech
-  location-based-presence-web: alderatech
-  lelang-fashion-web: alderatech
-  pos-soto-saben: alderatech
   aldera-router: alderatech
   aldera-router-staging: alderatech
   gamblock-ai-backend: gamblock-ai

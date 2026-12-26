@@ -148,7 +148,7 @@ jobs:
       - name: Deploy UTY and verify group isolation
         if: inputs.operation == 'rollout'
         run: make infra ACTION=deploy GROUP=uty
-      - name: Remove the six retired applications and data
+      - name: Remove retired applications and data
         if: inputs.operation == 'rollout'
         run: make infra ACTION=decommission DESTROY_DATA=yes
       - name: Consolidate Router PostgreSQL staging then production

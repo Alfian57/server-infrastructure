@@ -123,9 +123,6 @@
 │   │   └── portfolio-apps/
 │   │       └── templates/
 │   │           ├── aldera.env.j2          # M1/M2: Consolidated templates
-│   │           ├── lelang-fashion-web.env.j2
-│   │           ├── location-based-presence-web.env.j2
-│   │           ├── pos-soto-saben.env.j2
 │   │           ├── sistertika-uty-api.env.j2
 │   │           └── sistertika-uty-web.env.j2
 │   ├── databases/

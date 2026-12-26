@@ -17,7 +17,9 @@ import urllib.request
 spec=importlib.util.spec_from_file_location('databases',Path(__file__).with_name('manage-databases.py'))
 db=importlib.util.module_from_spec(spec);spec.loader.exec_module(db)
 BASE=Path('/opt/docker-stack/applications')
-RETIRED={'posyandu','materi-ku','ruang-istirahat','tech-talk','campus-project-hub-api','campus-project-hub-web'}
+RETIRED={'posyandu','materi-ku','ruang-istirahat','tech-talk','campus-project-hub-api','campus-project-hub-web',
+         'pos-soto-saben','lelang-fashion-web','location-based-presence-web'}
+MYSQL_PROTECTED_USERS={'root','mysql','mariadb.sys','mysql.sys','mysql.session','mysql.infoschema','debian-sys-maint'}
 
 
 def inspect_all():
@@ -358,6 +360,30 @@ def decommission(payload):
         if configured:
             engine='postgres' if 'postgres' in env.get('DB_HOST','') else 'mysql'
             databases.setdefault(engine,set()).add(configured)
+        username=env.get('DB_USERNAME') or env.get('DB_USER')
+        mysql_dbs={d for d in databases.get('mysql',set()) if '{{' not in d}
+        verified_mysql_users=[]
+        if mysql_dbs:
+            mysql_candidates=set()
+            for database in sorted(mysql_dbs):
+                escaped=database.replace('_','\\_')
+                rows=db.mysql('SELECT DISTINCT GRANTEE FROM information_schema.SCHEMA_PRIVILEGES WHERE TABLE_SCHEMA IN ('+db.literal(database)+','+db.literal(escaped)+')').stdout.splitlines()
+                for grantee in rows:
+                    match=re.fullmatch(r"'([^']+)'@'([^']+)'",grantee.strip())
+                    if match and match.group(1) not in MYSQL_PROTECTED_USERS:
+                        mysql_candidates.add((match.group(1),match.group(2)))
+            if username and 'postgres' not in env.get('DB_HOST','') and username not in MYSQL_PROTECTED_USERS:
+                mysql_candidates.add((username,'%'))
+            for user,host in sorted(mysql_candidates):
+                grantee=f"'{user}'@'{host}'"
+                schema_grants=db.mysql('SELECT DISTINCT TABLE_SCHEMA FROM information_schema.SCHEMA_PRIVILEGES WHERE GRANTEE='+db.literal(grantee)).stdout.splitlines()
+                table_grants=db.mysql('SELECT DISTINCT TABLE_SCHEMA FROM information_schema.TABLE_PRIVILEGES WHERE GRANTEE='+db.literal(grantee)).stdout.splitlines()
+                normalized_grants={g.strip().replace('\\_','_') for g in schema_grants+table_grants if g.strip()}
+                if [g for g in normalized_grants if g not in mysql_dbs]:continue
+                if not normalized_grants and not (user==username and host=='%'):continue
+                # Never delete a global/administrative account.
+                global_grants=db.mysql('SELECT PRIVILEGE_TYPE FROM information_schema.USER_PRIVILEGES WHERE GRANTEE='+db.literal(grantee)+" AND PRIVILEGE_TYPE<>'USAGE'").stdout.strip()
+                if not global_grants:verified_mysql_users.append((user,host))
         for engine,names in databases.items():
             for database in names:
                 if '{{' in database:continue
@@ -370,17 +396,13 @@ def decommission(payload):
                     db.pg('DROP DATABASE IF EXISTS '+db.ident(database))
                 else:db.mysql('DROP DATABASE IF EXISTS `'+database.replace('`','``')+'`')
                 state['databases'].pop(engine+':'+database,None)
-        username=env.get('DB_USERNAME') or env.get('DB_USER')
-        if username and username not in ('root','postgres',db.environment('postgres-db').get('POSTGRES_USER')):
-            if 'postgres' in env.get('DB_HOST',''):
-                dependencies=db.pg('SELECT count(*) FROM pg_shdepend WHERE refobjid=(SELECT oid FROM pg_roles WHERE rolname='+db.literal(username)+')').stdout.strip()
-                if dependencies=='0':db.pg('DROP ROLE IF EXISTS '+db.ident(username))
-            else:
-                grants=db.mysql('SELECT TABLE_SCHEMA FROM information_schema.SCHEMA_PRIVILEGES WHERE GRANTEE='+db.literal("'"+username+"'@'%'")).stdout.splitlines()
-                if not [g for g in grants if g not in databases.get('mysql',set())]:
-                    # Never delete a global/administrative account.
-                    global_grants=db.mysql('SELECT PRIVILEGE_TYPE FROM information_schema.USER_PRIVILEGES WHERE GRANTEE='+db.literal("'"+username+"'@'%'")+" AND PRIVILEGE_TYPE<>'USAGE'").stdout.strip()
-                    if not global_grants:db.mysql('DROP USER IF EXISTS '+db.literal(username)+"@'%'")
+        removed_mysql_users=0
+        for user,host in verified_mysql_users:
+            db.mysql('DROP USER IF EXISTS '+db.literal(user)+'@'+db.literal(host))
+            removed_mysql_users+=1
+        if username and 'postgres' in env.get('DB_HOST','') and username not in ('root','postgres',db.environment('postgres-db').get('POSTGRES_USER')):
+            dependencies=db.pg('SELECT count(*) FROM pg_shdepend WHERE refobjid=(SELECT oid FROM pg_roles WHERE rolname='+db.literal(username)+')').stdout.strip()
+            if dependencies=='0':db.pg('DROP ROLE IF EXISTS '+db.ident(username))
         for volume in volumes:
             remaining=[c for c in inspect_all() if any(m.get('Name')==volume for m in c['Mounts'])]
             if remaining:raise ValueError('Volume is still mounted by another application')
@@ -393,7 +415,7 @@ def decommission(payload):
             target=backup_root/name
             if target.is_dir() and not target.is_symlink():shutil.rmtree(target)
         state['applications'].pop(name,None)
-        results.append({'application':name,'removed_databases':{k:sorted(v) for k,v in databases.items()},'removed_volumes':sorted(volumes),'removed_redis_keys':redis_keys})
+        results.append({'application':name,'removed_databases':{k:sorted(v) for k,v in databases.items()},'removed_volumes':sorted(volumes),'removed_redis_keys':redis_keys,'removed_mysql_users':removed_mysql_users})
     db.save_state(state)
     receipt=Path('/opt/docker-stack/.state/decommission.json')
     receipt.write_text(json.dumps(results,indent=2));receipt.chmod(0o640)

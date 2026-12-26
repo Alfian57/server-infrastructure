@@ -17,7 +17,7 @@ import deploy
 class CatalogTests(unittest.TestCase):
     def test_every_app_has_an_explicit_boolean_production_status(self):
         apps=catalog.select()
-        self.assertEqual(len(apps),24)
+        self.assertEqual(len(apps),21)
         self.assertTrue(all(type(app.get('production')) is bool for app in apps))
         self.assertTrue(any(not app.get('enabled',True) for app in apps))
 
@@ -96,7 +96,8 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(set(catalog.domains(api)),{'sistertika-api.alfian-gading.my.id','api.sistertika.com'})
 
     def test_retired_apps_cannot_be_selected(self):
-        for name in ('posyandu','materi-ku','ruang-istirahat','tech-talk','campus-project-hub-api','campus-project-hub-web'):
+        for name in ('posyandu','materi-ku','ruang-istirahat','tech-talk','campus-project-hub-api','campus-project-hub-web',
+                     'pos-soto-saben','lelang-fashion-web','location-based-presence-web'):
             with self.subTest(app=name),self.assertRaises(ValueError):catalog.select(app=name)
 
 
@@ -184,6 +185,75 @@ class OwnershipTests(unittest.TestCase):
     def test_retirement_rejects_symlinked_application_directory(self):
         (self.base/'posyandu').symlink_to(self.base.parent,target_is_directory=True)
         with self.assertRaisesRegex(ValueError,'symlink'):resources.app_directory('posyandu')
+
+    def test_retirement_cleans_exclusive_mysql_user_without_env_file(self):
+        payload={'confirm_destroy_data':True,
+                 'applications':[{'name':'pos-soto-saben','databases':{'mysql':['pos_soto_saben']}}],
+                 'retained_databases':{'mysql':['ruang_tenang']},'credentials':{}}
+        sql_calls=[]
+        def fake_mysql(sql,*args,**kwargs):
+            sql_calls.append(sql)
+            if 'SELECT DISTINCT GRANTEE FROM information_schema.SCHEMA_PRIVILEGES' in sql:
+                return subprocess.CompletedProcess([],0,stdout="'pos_user'@'%'\n",stderr='')
+            if 'SELECT DISTINCT TABLE_SCHEMA FROM information_schema.SCHEMA_PRIVILEGES' in sql:
+                return subprocess.CompletedProcess([],0,stdout="pos_soto_saben\n",stderr='')
+            return subprocess.CompletedProcess([],0,stdout='',stderr='')
+        with mock.patch.object(resources,'PublicResources') as api, \
+             mock.patch.object(resources,'inspect_all',return_value=[]), \
+             mock.patch.object(resources.db,'command',return_value=subprocess.CompletedProcess([],0,stdout='',stderr='')), \
+             mock.patch.object(resources.db,'mysql',side_effect=fake_mysql), \
+             mock.patch.object(resources,'Path',wraps=Path):
+            receipt_dir=Path(self.directory.name)/'state'
+            receipt_dir.mkdir()
+            orig_path=Path
+            def patched_path(arg,*rest):
+                if arg=='/opt/docker-stack/.state/decommission.json':
+                    return receipt_dir/'decommission.json'
+                if arg in ('/var/log/docker-updates','/opt/docker-stack/backups','/var/backups/docker-stack'):
+                    return receipt_dir/orig_path(arg).name
+                return orig_path(arg,*rest)
+            with mock.patch.object(resources,'Path',side_effect=patched_path):
+                result=resources.decommission(payload)
+        self.assertEqual(result[0]['removed_databases'],{'mysql':['pos_soto_saben']})
+        self.assertEqual(result[0]['removed_mysql_users'],1)
+        self.assertTrue(any('DROP DATABASE IF EXISTS `pos_soto_saben`' in s for s in sql_calls))
+        self.assertTrue(any("DROP USER IF EXISTS 'pos_user'@'%'" in s for s in sql_calls))
+        api.return_value.remove.assert_called_once()
+
+    def test_retirement_preserves_shared_or_privileged_mysql_users(self):
+        payload={'confirm_destroy_data':True,
+                 'applications':[{'name':'pos-soto-saben','databases':{'mysql':['pos_soto_saben']}}],
+                 'retained_databases':{'mysql':['ruang_tenang']},'credentials':{}}
+        sql_calls=[]
+        def fake_mysql(sql,*args,**kwargs):
+            sql_calls.append(sql)
+            if 'SELECT DISTINCT GRANTEE FROM information_schema.SCHEMA_PRIVILEGES' in sql:
+                return subprocess.CompletedProcess([],0,stdout="'shared_user'@'%'\n'admin_user'@'%'\n'root'@'%'\n",stderr='')
+            if "GRANTEE='''shared_user''@''%'''" in sql and 'SCHEMA_PRIVILEGES' in sql:
+                return subprocess.CompletedProcess([],0,stdout="pos_soto_saben\nruang_tenang\n",stderr='')
+            if "GRANTEE='''admin_user''@''%'''" in sql and 'SCHEMA_PRIVILEGES' in sql:
+                return subprocess.CompletedProcess([],0,stdout="pos_soto_saben\n",stderr='')
+            if "GRANTEE='''admin_user''@''%'''" in sql and 'USER_PRIVILEGES' in sql:
+                return subprocess.CompletedProcess([],0,stdout="SUPER\n",stderr='')
+            return subprocess.CompletedProcess([],0,stdout='',stderr='')
+        receipt_dir=Path(self.directory.name)/'state'
+        receipt_dir.mkdir(exist_ok=True)
+        orig_path=Path
+        def patched_path(arg,*rest):
+            if arg=='/opt/docker-stack/.state/decommission.json':
+                return receipt_dir/'decommission.json'
+            if arg in ('/var/log/docker-updates','/opt/docker-stack/backups','/var/backups/docker-stack'):
+                return receipt_dir/orig_path(arg).name
+            return orig_path(arg,*rest)
+        with mock.patch.object(resources,'PublicResources'), \
+             mock.patch.object(resources,'inspect_all',return_value=[]), \
+             mock.patch.object(resources.db,'command',return_value=subprocess.CompletedProcess([],0,stdout='',stderr='')), \
+             mock.patch.object(resources.db,'mysql',side_effect=fake_mysql), \
+             mock.patch.object(resources,'Path',side_effect=patched_path):
+            result=resources.decommission(payload)
+        self.assertEqual(result[0]['removed_mysql_users'],0)
+        self.assertTrue(any('DROP DATABASE IF EXISTS `pos_soto_saben`' in s for s in sql_calls))
+        self.assertFalse(any('DROP USER' in s for s in sql_calls))
 
     def test_proxy_cleanup_preserves_domains_of_other_apps(self):
         api=object.__new__(resources.PublicResources)
