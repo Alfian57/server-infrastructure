@@ -29,8 +29,6 @@ ci:
   variables:
     VITE_API_BASE_URL:
       value: https://pui-api.alfian-gading.my.id
-    VITE_ENVIRONMENT_NAME:
-      value: production
     VITE_SECURITY_LAB_ENABLED:
       value: 'false'
 proxy_hosts:

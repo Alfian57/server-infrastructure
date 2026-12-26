@@ -18,14 +18,12 @@ aldera_router_runtime_group: "docker"
 # Registry and Container Images
 aldera_router_repo_owner: "AlderaTech"
 aldera_router_image_tag: "{{ 'staging' if (aldera_router_is_staging | bool) else 'latest' }}"
-aldera_router_postgres_image: "postgres:16-alpine"
 aldera_router_9router_image: "decolua/9router:latest"
 aldera_router_billing_proxy_image: "ghcr.io/alderatech/router-billing-proxy:{{ aldera_router_image_tag }}"
 aldera_router_bot_image: "ghcr.io/alderatech/router-telegram-bot:{{ aldera_router_image_tag }}"
 
 # Container Names (Prefixed)
 aldera_router_container_prefix: "{{ aldera_router_instance_name }}"
-aldera_router_postgres_container_name: "{{ aldera_router_container_prefix }}-postgres"
 aldera_router_9router_container_name: "{{ aldera_router_container_prefix }}-9router"
 aldera_router_billing_proxy_container_name: "{{ aldera_router_container_prefix }}-billing-proxy"
 aldera_router_bot_container_name: "{{ aldera_router_container_prefix }}-telegram-bot"
@@ -33,7 +31,6 @@ aldera_router_bot_container_name: "{{ aldera_router_container_prefix }}-telegram
 # Internal Ports
 aldera_router_billing_proxy_port: 8080
 aldera_router_9router_port: 20128
-aldera_router_postgres_port: 5432
 
 # Docker Networks
 aldera_router_volume_prefix: "{{ aldera_router_instance_name | replace('-', '_') }}"
@@ -45,7 +42,6 @@ aldera_router_billing_proxy_service_name: "{{ 'billing-proxy' if (aldera_router_
 
 
 # Persistent Volumes
-aldera_router_postgres_volume: "{{ aldera_router_volume_prefix }}_postgres_data"
 aldera_router_9router_volume: "{{ aldera_router_volume_prefix }}_9router_data"
 
 # Domain Names & Endpoints
@@ -70,7 +66,6 @@ aldera_router_db_sslmode: "disable"
 aldera_router_db_min_conns: 1
 aldera_router_db_max_conns: 5
 aldera_router_db_max_idle_time: "5m"
-aldera_router_pgdata: "/var/lib/postgresql/data/pgdata"
 
 # Billing & Financial Policies
 aldera_router_min_balance_threshold: "500.0000"
@@ -86,8 +81,6 @@ aldera_router_bank_account_name: "{{ vault_aldera_router_bank_account_name | def
 aldera_router_qris_image_url: "{{ vault_aldera_router_qris_image_url | default('') }}"
 
 # Resource Constraints
-aldera_router_postgres_memory_limit: "1G"
-aldera_router_postgres_memory_reservation: "256M"
 aldera_router_9router_memory_limit: "512M"
 aldera_router_9router_memory_reservation: "128M"
 aldera_router_billing_proxy_memory_limit: "512M"
