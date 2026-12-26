@@ -13,7 +13,7 @@
     fail_msg: >-
       Refusing to apply SSH hardening while Ansible is connected as root because
       PermitRootLogin=no would lock out the current access path. Switch
-      inventory to a managed non-root user first (for example `make switch-to-ssh`)
+      inventory to a managed non-root user first (for example `make infra ACTION=inventory-ssh`)
       and rerun the playbook.
 
 - name: Build effective SSH allowed users list

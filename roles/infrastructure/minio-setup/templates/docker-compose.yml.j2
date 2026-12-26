@@ -6,8 +6,10 @@ services:
     env_file:
       - .env
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    security_opt:
+      - no-new-privileges:true
     volumes:
       - minio_data:/data
     networks:

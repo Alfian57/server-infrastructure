@@ -22,8 +22,7 @@ galaxy_info:
     - postgresql
     - docker
 
-dependencies:
-  - role: docker-setup
+dependencies: []
 
 # Required collections
 collections:

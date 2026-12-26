@@ -31,20 +31,20 @@ The AI API Relay Platform consists of five cooperating components organized into
 
 Deployment and lifecycle management are automated via Ansible (`roles/applications/aldera-router-setup` in `server-infra-with-ansible`) and Docker Compose.
 
-### Multi-Stack Staging Architecture (VPS 45.66.153.149)
+### Multi-Stack Staging Architecture
 
-The platform runs two completely isolated multi-stack environments side-by-side on VPS `45.66.153.149`:
+The platform runs two completely isolated multi-stack environments side-by-side on the portfolio VPS (`<VPS_HOST>`):
 
 - **Production Stack (`main`)**:
   - Directory: `/opt/docker-stack/applications/aldera-router`
   - Bot: `@aldera_tech_bot` (Token: `[REDACTED_IN_VAULT]`)
-  - Database: `aldera_router` (in `aldera-router-postgres`)
+  - Database: `aldera_router` (in shared `postgres-db`)
   - Internal Network: `aldera_router_internal`
   - Deploy command: `make infra ACTION=deploy APP=aldera-router`
 - **Staging Stack (`staging`)**:
   - Directory: `/opt/docker-stack/applications/aldera-router-staging`
   - Bot: `@aldera_tech_staging_bot` (Token: `[REDACTED_IN_VAULT]`)
-  - Database: `aldera_router_staging` (in `aldera-router-staging-postgres`)
+  - Database: `aldera_router_staging` (in shared `postgres-db`)
   - Internal Network: `aldera_router_staging_internal` (strictly isolated)
   - Deploy command: `make infra ACTION=deploy APP=aldera-router-staging`
 

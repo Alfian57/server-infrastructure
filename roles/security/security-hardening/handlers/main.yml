@@ -17,8 +17,9 @@
     state: restarted
 
 - name: Reload apparmor
-  ansible.builtin.command: /etc/init.d/apparmor reload
-  changed_when: true
+  ansible.builtin.systemd:
+    name: apparmor
+    state: reloaded
 
 - name: Restart auditd
   ansible.builtin.command: service auditd restart

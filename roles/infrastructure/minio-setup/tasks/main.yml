@@ -69,6 +69,7 @@
     mode: "0600"
     owner: "{{ ansible_user | default('root') }}"
     group: "{{ ansible_user | default('root') }}"
+  no_log: true
 
 - name: Ensure MinIO network exists
   community.docker.docker_network:

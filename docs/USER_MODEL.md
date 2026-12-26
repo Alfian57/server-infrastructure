@@ -1,19 +1,17 @@
 # Server User Model
 
-This project separates infrastructure administration from application deploys.
+This document describes the active host users managed by `platform/vars.yml`.
 
 | User | Used by | Groups | Sudo | Purpose |
 | --- | --- | --- | --- | --- |
-| `deployer` | Ansible inventory and local `make ssh` | `sudo`, `docker` | Passwordless | Full server automation through Ansible. |
-| `app-deployer` | GitHub Actions `VPS_USER` | `docker` | No | Application-only deploys through `/opt/docker-stack/applications/<app>/update.sh`. |
-| `alfiang` | Manual admin access | `sudo`, `docker` | Passwordless | Human break-glass/admin operations. |
+| `deployer` | Ansible inventory & GitHub Actions `operations.yml` | `sudo`, `docker` | Passwordless | Server automation and scoped application deploys (restricted SSH keys per production app such as `vector-web` and `kisalora` use forced commands). |
+| `alfiang` | Manual admin access | `sudo`, `docker` | Passwordless | Human break-glass/admin operations (SSH key only). |
+| `dery` | Temporary collaborator account | *(none)* | No | Unprivileged shell account (`linger: true`), no Docker/sudo privileges. |
 
-Production SSH is key-only, direct root SSH is disabled, and `AllowUsers` is generated from the managed users list.
+SSH hardening (`make infra ACTION=security-hardening`) enforces `PermitRootLogin no`, `PasswordAuthentication no` globally (with an explicit `Match User dery` exception while key auth is not configured for `dery`), UFW rate-limited custom SSH port (`20193`), and `AllowUsers` derived from managed users.
 
-GitHub Actions should always use `secrets.VPS_USER`; do not hardcode a Linux username in workflow files. The catalog sync command writes `VPS_USER=app-deployer` to every managed repository:
+GitHub Actions should always use `secrets.VPS_USER`; do not hardcode a Linux username in workflow files. Sync repository CI metadata via:
 
 ```bash
-./scripts/env-contracts.py github-sync
+make infra ACTION=github-sync GROUP=<group>
 ```
-
-The CI deploy user intentionally has Docker access. Docker group membership is effectively root-equivalent on the host, so this user must not have shell password login or broad sudo.

@@ -14,7 +14,7 @@ services:
       - ./my.cnf:/etc/mysql/conf.d/custom.cnf:ro
 {% endif %}
     healthcheck:
-      test: ["CMD", "{{ mysql_admin_binary | default('mariadb-admin') }}", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" {{ mysql_admin_binary | default('mariadb-admin') }} ping -h localhost -u root"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -32,7 +32,7 @@ services:
     labels:
       - "autoheal=true"
 
-{% if mysql_enable_phpmyadmin | default(true) %}
+{% if mysql_enable_phpmyadmin | default(false) %}
   phpmyadmin:
     image: phpmyadmin/phpmyadmin:{{ phpmyadmin_version | default('5.2.2') }}
     container_name: phpmyadmin
@@ -40,7 +40,6 @@ services:
     environment:
       PMA_HOST: mysql-db
       PMA_PORT: 3306
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       PMA_ARBITRARY: 0
       UPLOAD_LIMIT: {{ phpmyadmin_upload_limit | default('50M') }}
       MEMORY_LIMIT: {{ phpmyadmin_memory_limit | default('128M') }}

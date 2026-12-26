@@ -19,7 +19,8 @@ def main():
     data=catalog(a.group,a.app)
     owner=read(ROOT/'platform/vars.yml')['github_username']
     seen=set()
-    for item in apps+[m for m in data['mobile_repositories'] if m.get('enabled',True)]:
+    mobiles=[] if a.app else [m for m in data['mobile_repositories'] if m.get('enabled',True)]
+    for item in apps+mobiles:
         repo=item.get('repo_owner',owner)+'/'+item.get('repo',item['name'])
         build=item.get('build',{})
         workflow=build.get('workflow','build-and-deploy.yml')

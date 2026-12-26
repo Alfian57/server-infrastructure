@@ -11,6 +11,7 @@ name: Scoped Infrastructure Operations
           - helpers
           - deploy
           - check
+          - release-log
           - reset-db
           - refresh-host-key
           - platform

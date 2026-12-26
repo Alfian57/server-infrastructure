@@ -9,7 +9,7 @@ docker_stack_infrastructure: "{{ docker_stack_base }}/infrastructure"
 autoheal_image: "willfarrell/autoheal:latest"
 
 # Configuration
-autoheal_label: "all"           # Container label to monitor (use 'all' for all containers with labels, or 'autoheal=true')
+autoheal_label: "autoheal"      # Monitor only containers opted in via autoheal=true (never touches isolated stacks like kisalora)
 autoheal_interval: "5"          # Check interval in seconds
 autoheal_start_period: "0"      # Initial delay before checking
 autoheal_stop_timeout: "10"     # Timeout for stopping unhealthy containers

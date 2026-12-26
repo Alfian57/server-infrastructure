@@ -182,7 +182,7 @@
 
     - name: Test SSH key authentication
       ansible.builtin.command:
-        cmd: "ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no -p {{ ansible_port | default(22) }} -i {{ ssh_private_key_path }} root@{{ inventory_hostname }} echo 'SSH key auth works'"
+        cmd: "ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new -p {{ ansible_port | default(22) }} -i {{ ssh_private_key_path }} root@{{ ansible_host | default(inventory_hostname) }} echo 'SSH key auth works'"
       delegate_to: localhost
       become: false
       register: ssh_test
@@ -213,7 +213,7 @@
     # =========================================================================
     - name: Test SSH key authentication for deploy user
       ansible.builtin.command:
-        cmd: "ssh -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=no -p {{ ansible_port | default(22) }} -i {{ ssh_private_key_path }} {{ deploy_user }}@{{ inventory_hostname }} echo 'Deploy user SSH auth works'"
+        cmd: "ssh -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new -p {{ ansible_port | default(22) }} -i {{ ssh_private_key_path }} {{ deploy_user }}@{{ ansible_host | default(inventory_hostname) }} echo 'Deploy user SSH auth works'"
       delegate_to: localhost
       become: false
       register: deployer_ssh_test
@@ -236,7 +236,7 @@
           - "    - {{ deploy_user }} {{ '✓' if deployer_ssh_test.rc == 0 else '✗' }}"
           - "    - alfiang"
           - ""
-          - "  {{ 'Password authentication: DISABLED' if ssh_test.rc == 0 else 'Password authentication: STILL ENABLED (SSH key test failed)' }}"
+          - "  Password authentication: unchanged during bootstrap (run `make infra ACTION=security-hardening` after verifying key login)"
           - ""
           - "  Next steps:"
           - "  1. Run: make infra ACTION=inventory-ssh (to update inventory)"

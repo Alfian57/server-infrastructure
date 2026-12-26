@@ -27,9 +27,7 @@ for file in docker-compose.yml deployment.env images.env .env broker.env ml.env 
   [[ -r "$file" ]] || { echo "Missing $file; bootstrap guardian-lab with Ansible first." >&2; exit 1; }
 done
 
-# Both repositories and Ansible take the same lock before reading image state.
-exec 9>/tmp/guardian-lab-deploy.lock
-flock -w 600 9
+# Shared host lock (/opt/docker-stack/.locks/deployment.lock) already serializes updates.
 # shellcheck disable=SC1091
 source ./deployment.env
 

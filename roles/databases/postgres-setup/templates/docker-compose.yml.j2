@@ -35,15 +35,15 @@ services:
     labels:
       - "autoheal=true"
 
-{% if postgres_enable_pgadmin | default(true) %}
+{% if postgres_enable_pgadmin | default(false) %}
   pgadmin:
     container_name: pgadmin
     image: dpage/pgadmin4:{{ pgadmin_version | default('9.14.0') }}
     restart: unless-stopped
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@example.com}
-      PGADMIN_DEFAULT_PASSWORD: ${POSTGRES_PASSWORD}
-      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+      PGADMIN_CONFIG_SERVER_MODE: "True"
       PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "True"
     depends_on:
       postgres-db:

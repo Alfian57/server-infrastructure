@@ -22,8 +22,7 @@ galaxy_info:
     - docker
     - containers
 
-dependencies:
-  - role: update-apt
+dependencies: []
 
 # Required collections
 collections:

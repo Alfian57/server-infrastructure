@@ -57,4 +57,4 @@ requires:
 database_users:
   - database: gamblock
     username: '{{ vault_gamblock_backend_db_username | default(''gamblock'') }}'
-    password: '{{ vault_gamblock_backend_db_password | default(vault_postgres_password) }}'
+    password: '{{ vault_gamblock_backend_db_password }}'

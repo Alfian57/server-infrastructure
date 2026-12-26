@@ -8,7 +8,7 @@
 PermitRootLogin {{ security_ssh_permit_root_login }}
 PasswordAuthentication {{ security_ssh_password_authentication }}
 PermitEmptyPasswords no
-ChallengeResponseAuthentication no
+KbdInteractiveAuthentication no
 
 # Connection Limits
 MaxAuthTries {{ security_ssh_max_auth_tries }}
@@ -28,6 +28,10 @@ MACs {{ security_ssh_macs }}
 KexAlgorithms {{ security_ssh_kex_algorithms }}
 
 {% if security_ssh_allowed_users_effective is defined and security_ssh_allowed_users_effective | length > 0 %}
-# Note: AllowUsers is explicitly disabled here to prevent locking out users like root
-# AllowUsers {{ security_ssh_allowed_users_effective | join(' ') }}
+AllowUsers {{ security_ssh_allowed_users_effective | join(' ') }}
+{% endif %}
+{% if security_ssh_password_exception_users | default([]) | length > 0 %}
+
+Match User {{ security_ssh_password_exception_users | join(',') }}
+    PasswordAuthentication yes
 {% endif %}

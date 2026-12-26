@@ -35,4 +35,7 @@ group: personal
 requires:
   - nginx
   - mysql
-database_users: []
+database_users:
+  - database: '{{ vault_panca_trivia_db_database }}'
+    username: '{{ vault_panca_trivia_db_username }}'
+    password: '{{ vault_panca_trivia_db_password }}'

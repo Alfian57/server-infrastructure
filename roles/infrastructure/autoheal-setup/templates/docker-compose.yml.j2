@@ -7,7 +7,7 @@ services:
     container_name: autoheal
     restart: unless-stopped
     environment:
-      - AUTOHEAL_CONTAINER_LABEL={{ autoheal_label | default('all') }}
+      - AUTOHEAL_CONTAINER_LABEL={{ autoheal_label | default('autoheal') }}
       - AUTOHEAL_INTERVAL={{ autoheal_interval | default('5') }}
       - AUTOHEAL_START_PERIOD={{ autoheal_start_period | default('0') }}
       - AUTOHEAL_DEFAULT_STOP_TIMEOUT={{ autoheal_stop_timeout | default('10') }}
@@ -22,6 +22,10 @@ services:
     security_opt:
       - no-new-privileges:true
     read_only: true
+    deploy:
+      resources:
+        limits:
+          memory: 64M
     networks:
       - autoheal_network
 

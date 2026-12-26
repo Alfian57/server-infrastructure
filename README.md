@@ -1,14 +1,15 @@
 # Infrastruktur VPS dengan Ansible
 
-Satu VPS, lima grup aplikasi, dan layanan platform bersama. Pengelompokan mengikuti kebutuhan operasional, terpisah dari pemilik repository GitHub.
+Satu VPS, enam grup aplikasi, dan layanan platform bersama. Pengelompokan mengikuti kebutuhan operasional, terpisah dari pemilik repository GitHub.
 
 | ID | Nama | Isi utama |
 |---|---|---|
-| personal | Personal | PUI, portofolio, Panca Trivia, Presensi Skansaba, File Pod |
+| personal | Personal | PUI, portofolio, Panca Trivia *(disabled)*, Presensi Skansaba *(disabled)*, File Pod *(disabled)* |
 | uty | UTY | Sistertika API dan web |
-| lomba | Lomba | Ruang Tenang, SATU, Guardian Lab dan AI |
-| alderatech | AlderaTech | Aldera web, Router produksi/staging, aplikasi Aldera lainnya |
+| lomba | Lomba | Ruang Tenang, SATU, Guardian Lab dan AI, Peat Guard, VECTOR |
+| alderatech | AlderaTech | Aldera web produksi/staging, Router produksi/staging |
 | gamblock-ai | Gamblock-AI | Backend, website, dan konfigurasi CI aplikasi native |
+| kisalora | Kisalora | Stack SaaS terisolasi penuh (`kisalora.studio` via Cloudflare Tunnel, PostgreSQL 17 & Nginx internal sendiri) |
 
 `make infra ACTION=list` menampilkan domain dan status enabled/disabled seluruh aplikasi. Aplikasi mobile mengikuti grup proyeknya dan bukan container VPS.
 
@@ -48,4 +49,4 @@ Sembilan aplikasi pensiun didefinisikan pada manifest operasi: Posyandu, Materi 
 
 `make infra ACTION=consolidate DESTROY_DATA=yes` menginisialisasi database Router staging lalu produksi pada PostgreSQL bersama menggunakan migration/seeder. Data dummy sumber tidak disalin dan sumber lama dibersihkan setelah pemeriksaan berhasil. Database aplikasi yang sudah berada pada engine bersama dipertahankan. Deploy rutin tidak membuat ulang database atau menjalankan seed ulang.
 
-Workflow Scoped Infrastructure Operations menyediakan preflight, helper installation, deployment/check satu grup, platform maintenance, decommission, dan konsolidasi. Host key SSH dipin melalui VPS_KNOWN_HOSTS; secret tidak dicetak.
+Workflow Scoped Infrastructure Operations menyediakan preflight, helper installation, deployment/check/release-log/reset-db satu grup/aplikasi, platform maintenance, dns, decommission, konsolidasi, refresh-host-key, dan security-hardening. Host key SSH dipin melalui VPS_KNOWN_HOSTS; secret tidak dicetak. Panel admin Nginx Proxy Manager hanya di-bind pada `127.0.0.1:81` (akses melalui SSH port forwarding).

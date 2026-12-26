@@ -13,5 +13,4 @@ findtime = {{ security_fail2ban_findtime }}
 # More aggressive mode
 mode = aggressive
 
-# Action
-action = %(action_mwl)s
+# Inherit ban action from jail.local (no forced mail action when destemail is empty)

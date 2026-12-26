@@ -59,9 +59,12 @@
             sys.stdout.write(text)
           - "{{ docker_stack_applications }}/{{ run_apps[0].name }}/.release-migration-error.log"
         stdin: >-
-          {{ [vault_lomba_vector_web_db_password, vault_lomba_vector_web_better_auth_secret,
-              vault_lomba_vector_web_fonnte_token, vault_lomba_vector_web_vapid_private_key,
-              vault_lomba_vector_web_maptiler_api_key] | to_json }}
+          {{ vars | dict2items
+             | selectattr('key', 'match', '^vault_')
+             | map(attribute='value')
+             | select('string')
+             | select('length')
+             | list | to_json }}
       register: migration_error_output
       changed_when: false
       no_log: true

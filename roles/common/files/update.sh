@@ -52,7 +52,6 @@ PASSWORD_FILE="${DOCKER_PASSWORD_FILE:-/opt/docker-stack/docker-password.txt}"
 REGISTRY="${DOCKER_REGISTRY:-ghcr.io}"
 REGISTRY_USER="${DOCKER_REGISTRY_USER:-alfian57}"
 LOG_FILE="/var/log/docker-updates/${COMPOSE_PROJECT_NAME}.log"
-LOCK_FILE="/tmp/docker-update-${COMPOSE_PROJECT_NAME}.lock"
 
 MIGRATE_ON_DEPLOY="${MIGRATE_ON_DEPLOY:-true}"
 READINESS_TIMEOUT="${READINESS_TIMEOUT:-180}"
@@ -122,16 +121,6 @@ prepare_log_target() {
 
     if [[ -e "${LOG_FILE}" ]] && [[ ! -w "${LOG_FILE}" ]]; then
         sudo chown "$(whoami):$(whoami)" "${LOG_FILE}" 2>/dev/null || true
-    fi
-}
-
-# ---------------------------------------------------------------------------
-# Concurrency lock: avoid two deploys racing on the same project
-# ---------------------------------------------------------------------------
-acquire_lock() {
-    exec 9>"${LOCK_FILE}"
-    if ! flock -w 180 9; then
-        error_exit "Another update for ${COMPOSE_PROJECT_NAME} is already running (lock: ${LOCK_FILE})"
     fi
 }
 

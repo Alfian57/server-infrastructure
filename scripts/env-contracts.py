@@ -399,7 +399,11 @@ def runtime_value(name: str, vault: dict[str, Any], variables: dict[str, Any]) -
         for line in (PROJECT_DIR / "inventory" / "hosts.ini").read_text(encoding="utf-8").splitlines():
             stripped = line.strip()
             if stripped and not stripped.startswith("[") and not stripped.startswith("#"):
-                return stripped.split()[0]
+                parts = stripped.split()
+                for part in parts[1:]:
+                    if part.startswith("ansible_host="):
+                        return part.split("=", 1)[1]
+                return parts[0]
         raise ContractError("no host found in inventory/hosts.ini")
     if name in {"vps_user", "ci_deploy_user"}:
         return str(variables.get("ci_deploy_user") or variables.get("deploy_user", "deployer"))
@@ -436,12 +440,16 @@ def gh_environment(vault: dict[str, Any]) -> dict[str, str]:
     return env
 
 
-def gh_set_secret(full_repo: str, key: str, value: str, dry_run: bool, env: dict[str, str]) -> bool:
+def gh_set_secret(full_repo: str, key: str, value: str, dry_run: bool, env: dict[str, str], *, environment: str = "") -> bool:
     if dry_run:
-        print(f"DRY  {full_repo}: secret {key}")
+        scope = f" ({environment})" if environment else ""
+        print(f"DRY  {full_repo}: secret {key}{scope}")
         return True
+    command = ["gh", "secret", "set", key, "--repo", full_repo]
+    if environment:
+        command.extend(["--env", environment])
     result = subprocess.run(
-        ["gh", "secret", "set", key, "--repo", full_repo],
+        command,
         input=value,
         text=True,
         cwd=PROJECT_DIR,
@@ -521,7 +529,8 @@ def sync_repo(
         if not value:
             print(f"SKIP {full_repo}: secret {key} (empty value)")
             continue
-        ok = gh_set_secret(full_repo, key, value, dry_run, env) and ok
+        environment = str(spec.get("environment", "")) if isinstance(spec, dict) else ""
+        ok = gh_set_secret(full_repo, key, value, dry_run, env, environment=environment) and ok
     for key, spec in ci["variables"].items():
         try:
             value = resolve_value(spec, vault, variables)
@@ -639,7 +648,7 @@ def cmd_github_sync(args: argparse.Namespace) -> int:
             continue
         ok = sync_repo(full_repo, ci_config(data, app), vault, variables, args.dry_run, env) and ok
 
-    for mobile in mobile_repositories(data):
+    for mobile in ([] if args.app else mobile_repositories(data)):
         repo = repo_name(mobile)
         full_repo = repo_ref(mobile, default_owner)
         if repo_filter and repo not in repo_filter and full_repo not in repo_filter:
@@ -673,7 +682,7 @@ def cmd_github_check(args: argparse.Namespace) -> int:
             continue
         ok = check_remote_repo_sync(full_repo, ci_config(data, app), vault, env) and ok
 
-    for mobile in mobile_repositories(data):
+    for mobile in ([] if args.app else mobile_repositories(data)):
         repo = repo_name(mobile)
         full_repo = repo_ref(mobile, default_owner)
         if repo_filter and repo not in repo_filter and full_repo not in repo_filter:

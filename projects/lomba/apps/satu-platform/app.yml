@@ -25,7 +25,7 @@ proxy:
   scheme: http
   forward_host: satu-platform
   forward_port: 80
-  caching_enabled: true
+  caching_enabled: false
   websocket_support: true
   cloudflare_flexible: true
 dns:
@@ -44,4 +44,4 @@ requires:
 database_users:
   - database: satu_platform
     username: '{{ vault_satu_platform_db_username | default(''satu_platform'') }}'
-    password: '{{ vault_satu_platform_db_password | default(vault_mysql_root_password) }}'
+    password: '{{ vault_satu_platform_db_password }}'

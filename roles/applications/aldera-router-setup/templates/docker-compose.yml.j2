@@ -9,13 +9,10 @@ services:
     environment:
       DATA_DIR: /app/data
       PORT: "{{ aldera_router_9router_port }}"
-{% if aldera_router_9router_initial_password | default('') %}
-      INITIAL_PASSWORD: "{{ aldera_router_9router_initial_password }}"
-{% endif %}
+      INITIAL_PASSWORD: "${INITIAL_PASSWORD:-}"
     volumes:
       - {{ aldera_router_9router_volume }}:/app/data
     networks:
-      {{ postgres_network }}: {}
       aldera_router_internal:
         aliases:
           - 9router

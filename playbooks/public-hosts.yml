@@ -21,7 +21,6 @@
         argv: [python3, /opt/docker-stack/bin/manage-resources.py]
         stdin: >-
           {{ {'operation': 'dns', 'application': item, 'address': ansible_host | default(ansible_default_ipv4.address),
-          'credentials': {'cloudflare_token': vault_cloudflare_api_token, 'cloudflare_email': vault_cloudflare_email | default(''),
-          'cloudflare_global_key': vault_cloudflare_global_api_key | default('')}} | to_json }}
+          'credentials': {'cloudflare_token': vault_cloudflare_api_token, 'cloudflare_email': vault_cloudflare_email | default('')}} | to_json }}
       loop: '{{ run_apps }}'
       no_log: true

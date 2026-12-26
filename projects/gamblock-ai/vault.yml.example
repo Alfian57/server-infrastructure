@@ -1,5 +1,4 @@
 ---
-vault_gamblock_backend: REPLACE_WITH_SECRET
 vault_gamblock_backend_app_env: REPLACE_WITH_SECRET
 vault_gamblock_backend_cors_origins: REPLACE_WITH_SECRET
 vault_gamblock_backend_db_password: REPLACE_WITH_SECRET

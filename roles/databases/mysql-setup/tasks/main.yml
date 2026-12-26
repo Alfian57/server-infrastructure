@@ -61,6 +61,51 @@
     group: root
   register: mysql_compose_changed
 
+- name: Reconcile MySQL root password before container recreate when rotating credentials
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import json, subprocess, sys
+        new_pwd = json.load(sys.stdin)["new_password"]
+        inspect = json.loads(subprocess.check_output(["docker", "inspect", "mysql-db"], text=True))[0]
+        env = dict(x.split("=", 1) for x in inspect["Config"].get("Env", []) if "=" in x)
+        old_pwd = env.get("MYSQL_ROOT_PASSWORD") or env.get("MARIADB_ROOT_PASSWORD") or ""
+        def run_sql(pwd, sql):
+            cmd = ["docker", "exec", "-i", "mysql-db", "sh", "-c",
+                   'IFS= read -r MYSQL_PWD; export MYSQL_PWD; exec "$(command -v mysql || command -v mariadb)" -N -B -u root']
+            return subprocess.run(cmd, input=pwd + "\n" + sql + "\n", text=True, capture_output=True)
+        if run_sql(new_pwd, "SELECT 1;").returncode == 0:
+            print("UNCHANGED")
+            sys.exit(0)
+        if not old_pwd:
+            print("Missing current MySQL root password in running container", file=sys.stderr)
+            sys.exit(1)
+        hosts_res = run_sql(old_pwd, "SELECT host FROM mysql.user WHERE user='root';")
+        if hosts_res.returncode != 0:
+            print("Failed to authenticate with existing MySQL root password", file=sys.stderr)
+            sys.exit(1)
+        escaped = new_pwd.replace("\\", "\\\\").replace("'", "''")
+        stmts = [f"ALTER USER 'root'@'{h.strip()}' IDENTIFIED BY '{escaped}';" for h in hosts_res.stdout.splitlines() if h.strip()]
+        stmts.append("FLUSH PRIVILEGES;")
+        rot = run_sql(old_pwd, "\n".join(stmts))
+        if rot.returncode != 0:
+            print("Failed to rotate MySQL root password: " + rot.stderr.strip(), file=sys.stderr)
+            sys.exit(1)
+        if run_sql(new_pwd, "SELECT 1;").returncode != 0:
+            print("MySQL root password verification failed after rotation", file=sys.stderr)
+            sys.exit(1)
+        print("ROTATED")
+    stdin: "{{ {'new_password': vault_mysql_root_password} | to_json }}"
+  register: mysql_root_rotation
+  changed_when: "'ROTATED' in (mysql_root_rotation.stdout | default(''))"
+  no_log: true
+  when:
+    - not ansible_check_mode
+    - mysql_existing_container.exists | default(false)
+    - mysql_existing_container.container.State.Running | default(false)
+
 - name: Generate .env from vault credentials
   ansible.builtin.template:
     src: ".env.j2"
@@ -76,6 +121,8 @@
     project_src: "{{ docker_stack_databases }}/mysql"
     env_files: "{{ docker_stack_databases }}/mysql/.env"
     state: present
+    remove_orphans: true
+    recreate: "{{ 'always' if (mysql_env_changed.changed | default(false)) else 'auto' }}"
     pull: "{{ 'always' if mysql_compose_changed.changed else 'policy' }}"
   when: not (ansible_check_mode and (mysql_compose_changed.changed or mysql_env_changed.changed))
   register: mysql_container

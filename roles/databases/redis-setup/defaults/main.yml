@@ -21,6 +21,6 @@ redis_memory_reservation: "256M"
 redis_custom_config: false
 
 # Redis Commander settings
-redis_enable_commander: true
+redis_enable_commander: false
 redis_commander_version: "latest"
 redis_commander_port: "8083"

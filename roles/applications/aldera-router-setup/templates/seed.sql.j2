@@ -29,7 +29,7 @@ INSERT INTO telegram_bot_configs (
     '⚠️ <b>PENTING:</b>\n- Transfer tepat hingga 3 digit terakhir agar deposit otomatis/cepat terverifikasi.\n- Tiket berlaku selama 2 jam sejak dibuat.',
     '📸 <b>LANGKAH SELANJUTNYA:</b>\n1. Selesaikan pembayaran sesuai nominal di atas.\n2. Kirim bukti transfer (foto/screenshot) langsung ke chat bot ini.\n3. Saldo Anda akan dikonfirmasi oleh sistem/admin.',
     '[25000, 50000, 100000, 250000, 500000]'::jsonb,
-    '{{ aldera_router_admin_telegram_username | default("aldera_admin") }}'
+    '{{ aldera_router_admin_telegram_username | default("aldera_admin") | replace("'", "''") }}'
 ) ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO payment_method_settings (
@@ -45,10 +45,10 @@ INSERT INTO payment_method_settings (
 ) VALUES (
     'bca_default',
     'BANK',
-    '{{ aldera_router_bank_name | default("Bank BCA") }}',
-    '{{ aldera_router_bank_account_number | default("1234567890") }}',
-    '{{ aldera_router_bank_account_name | default("PT Aldera Solusi Teknologi") }}',
-    '{{ aldera_router_qris_image_url | default("") }}',
+    '{{ aldera_router_bank_name | default("Bank BCA") | replace("'", "''") }}',
+    '{{ aldera_router_bank_account_number | default("1234567890") | replace("'", "''") }}',
+    '{{ aldera_router_bank_account_name | default("PT Aldera Solusi Teknologi") | replace("'", "''") }}',
+    '{{ aldera_router_qris_image_url | default("") | replace("'", "''") }}',
     'Transfer sesuai jumlah total transfer ke rekening bank tertera',
     true,
     1

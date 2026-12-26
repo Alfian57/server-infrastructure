@@ -58,14 +58,14 @@ aldera_router_public_api_url: "https://{{ aldera_router_api_domain }}"
 aldera_router_upstream_url: "http://9router:{{ aldera_router_9router_port }}"
 aldera_router_upstream_timeout: "120s"
 aldera_router_shutdown_timeout: "15s"
-aldera_router_9router_initial_password: "{{ vault_aldera_router_9router_initial_password | default('') }}"
+aldera_router_9router_initial_password: "{{ (vault_aldera_router_staging_9router_password if (aldera_router_is_staging | bool) else vault_aldera_router_9router_initial_password) | default('') }}"
 
 # PostgreSQL Configuration
-aldera_router_db_host: "postgres"
+aldera_router_db_host: "postgres-db"
 aldera_router_db_port: 5432
 aldera_router_db_name: "{{ (vault_aldera_router_staging_db_name if (aldera_router_is_staging | bool) else vault_aldera_router_db_name) | default('aldera_router_staging' if (aldera_router_is_staging | bool) else 'aldera_router') }}"
-aldera_router_db_user: "{{ (vault_aldera_router_staging_db_user if (aldera_router_is_staging | bool) else vault_aldera_router_db_user) | default('aldera') }}"
-aldera_router_db_password: "{{ (vault_aldera_router_staging_db_password if (aldera_router_is_staging | bool) else vault_aldera_router_db_password) | default(vault_postgres_password | default('change_me_super_secret_db_pass')) }}"
+aldera_router_db_user: "{{ (vault_aldera_router_staging_db_user if (aldera_router_is_staging | bool) else vault_aldera_router_db_user) | default('aldera_router_staging' if (aldera_router_is_staging | bool) else 'aldera_router') }}"
+aldera_router_db_password: "{{ vault_aldera_router_staging_db_password if (aldera_router_is_staging | bool) else vault_aldera_router_db_password }}"
 aldera_router_db_sslmode: "disable"
 aldera_router_db_min_conns: 1
 aldera_router_db_max_conns: 5
