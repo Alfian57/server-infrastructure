@@ -1,0 +1,66 @@
+---
+kisalora_env: "production"
+kisalora_domain: "kisalora.studio"
+kisalora_www_domain: "www.kisalora.studio"
+kisalora_app_url: "https://{{ kisalora_domain }}"
+kisalora_ghcr_repo: "alfian57/kisalora"
+kisalora_image_sha: "bf8bfa67a8c8296dfb2f68c17eaae6d41c09250a"
+
+kisalora_postgres_image: "postgres:17-alpine"
+kisalora_nginx_image: "nginx:1.28-alpine"
+kisalora_cloudflared_image: "cloudflare/cloudflared:2025.2.1"
+
+kisalora_postgres_db: "kisalora"
+kisalora_postgres_user: "kisalora"
+
+# Storage: switches automatically to S3 once kisalora_s3_bucket is populated;
+# falls back to disk-capped local storage (512 MB) only during initial bootstrap without S3 credentials.
+kisalora_s3_endpoint: ""
+kisalora_s3_region: "us-east-1"
+kisalora_s3_bucket: ""
+kisalora_s3_force_path_style: "true"
+kisalora_storage_max_disk_bytes: "536870912"
+kisalora_storage_min_free_bytes: "536870912"
+kisalora_import_portable_max_bytes: "95000000"
+
+# External Authenticated SMTP (Resend default; vendor-agnostic)
+kisalora_mail_transport: "smtp"
+kisalora_smtp_host: "smtp.resend.com"
+kisalora_smtp_port: 465
+kisalora_smtp_secure: "true"
+kisalora_smtp_require_tls: "true"
+kisalora_mail_from: "no-reply@{{ kisalora_domain }}"
+
+# Provider modes disabled until owner activates keys
+kisalora_ai_provider_mode: "off"
+kisalora_ai_llm_provider_mode: "mock"
+kisalora_payment_provider_mode: "off"
+kisalora_fal_webhook_enabled: "false"
+kisalora_fal_tts_voice_id: "Rachel"
+kisalora_welcome_daily_grant_cap: "500"
+kisalora_referral_hold_days: "0"
+kisalora_log_level: "info"
+
+# Dodo Payments Test Product Catalog IDs
+kisalora_dodo_product_sub_starter_test: "pdt_0NutduwzBJluIU3NF4RMF"
+kisalora_dodo_product_sub_creator_test: "pdt_0Nutdv0RjXDRivHQqHH5v"
+kisalora_dodo_product_sub_studio_test: "pdt_0Nutdv3lxh8z9FWLPOKV2"
+kisalora_dodo_product_sub_starter_annual_test: "pdt_0Nutdv60xRc0CQDRgVqog"
+kisalora_dodo_product_sub_creator_annual_test: "pdt_0Nutdv8PpTUPRrObdRNaw"
+kisalora_dodo_product_sub_studio_annual_test: "pdt_0NutdvBraHziMXFm9Yh7O"
+kisalora_dodo_product_topup_small_test: "pdt_0NutdvEO0Fw8T9G8Ho0Av"
+kisalora_dodo_product_topup_medium_test: "pdt_0NutdvGwdKc2rwfWUnkYr"
+kisalora_dodo_product_topup_large_test: "pdt_0NutdvJLTxz3IY3vLLqf2"
+kisalora_dodo_product_pass_project_test: "pdt_0Nuukj0uxtNVyLwsTnpBJ"
+
+# Strict memory caps for shared 6 GB portfolio VPS
+kisalora_postgres_memory_limit: "384m"
+kisalora_postgres_cpu_limit: "0.75"
+kisalora_web_memory_limit: "640m"
+kisalora_web_cpu_limit: "1.0"
+kisalora_worker_memory_limit: "768m"
+kisalora_worker_cpu_limit: "1.0"
+kisalora_nginx_memory_limit: "64m"
+kisalora_nginx_cpu_limit: "0.25"
+kisalora_tunnel_memory_limit: "64m"
+kisalora_tunnel_cpu_limit: "0.25"

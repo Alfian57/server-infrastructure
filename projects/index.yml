@@ -23,6 +23,7 @@ applications:
   aldera-router-staging: alderatech
   gamblock-ai-backend: gamblock-ai
   gamblock-ai-website: gamblock-ai
+  kisalora: kisalora
 group_registry:
   personal:
     name: Personal
@@ -34,3 +35,5 @@ group_registry:
     name: AlderaTech
   gamblock-ai:
     name: Gamblock-AI
+  kisalora:
+    name: Kisalora
