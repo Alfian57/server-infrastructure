@@ -187,8 +187,8 @@
     argv:
       - docker
       - exec
-      - kisalora-nginx
-      - sh
-      - -ec
-      - "code=$(wget -S -O /dev/null http://127.0.0.1:8080/api/internal/metrics 2>&1 | awk '/HTTP\\//{print $2}' | tail -n1); test \"$code\" = '404'"
+      - kisalora-web
+      - node
+      - -e
+      - "fetch('http://nginx:8080/api/internal/metrics').then(r=>process.exit(r.status===404?0:1)).catch(()=>process.exit(1))"
   changed_when: false
