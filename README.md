@@ -44,7 +44,7 @@ DNS/proxy diubah berdasarkan domain aplikasi terpilih. Resource grup lain dan ho
 
 ## Operasi data
 
-Enam aplikasi pensiun didefinisikan pada manifest operasi: Posyandu, Materi Ku, Ruang Istirahat, Tech Talk, Campus Project Hub API dan web. `make infra ACTION=decommission DESTROY_DATA=yes` menghapus hanya resource yang terverifikasi milik keenam aplikasi. Operasi ini tidak menghapus repository GitHub atau layanan platform.
+Sembilan aplikasi pensiun didefinisikan pada manifest operasi: Posyandu, Materi Ku, Ruang Istirahat, Tech Talk, Campus Project Hub API dan web, POS Soto Saben, Lelang Fashion Web, serta Location Based Presence Web. `make infra ACTION=decommission DESTROY_DATA=yes` menghapus hanya resource yang terverifikasi milik aplikasi pensiun tersebut. Operasi ini tidak menghapus repository GitHub atau layanan platform.
 
 `make infra ACTION=consolidate DESTROY_DATA=yes` menginisialisasi database Router staging lalu produksi pada PostgreSQL bersama menggunakan migration/seeder. Data dummy sumber tidak disalin dan sumber lama dibersihkan setelah pemeriksaan berhasil. Database aplikasi yang sudah berada pada engine bersama dipertahankan. Deploy rutin tidak membuat ulang database atau menjalankan seed ulang.
 

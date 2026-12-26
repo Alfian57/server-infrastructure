@@ -133,3 +133,72 @@ retired_apps:
       domain: alfian-gading.my.id
       records:
         - campus-project-hub-web
+  - name: pos-soto-saben
+    repo: pos-soto-saben
+    stack: laravel
+    networks:
+      - nginx_proxy_manager_network
+      - mysql_network
+    volumes:
+      - pos_soto_saben_storage:/var/www/storage
+    proxy:
+      domain: pos-soto-saben.alfian-gading.my.id
+      scheme: http
+      forward_host: pos-soto-saben
+      forward_port: 80
+      caching_enabled: true
+      websocket_support: false
+      cloudflare_flexible: true
+    dns:
+      domain: alfian-gading.my.id
+      records:
+        - pos-soto-saben
+    databases:
+      mysql:
+        - pos_soto_saben
+  - name: lelang-fashion-web
+    repo: lelang-fashion-web
+    stack: laravel
+    networks:
+      - nginx_proxy_manager_network
+      - mysql_network
+    volumes:
+      - lelang_fashion_web_storage:/var/www/html/storage
+    proxy:
+      domain: lelang-fashion.alfian-gading.my.id
+      scheme: http
+      forward_host: lelang-fashion-web
+      forward_port: 80
+      caching_enabled: true
+      websocket_support: false
+      cloudflare_flexible: true
+    dns:
+      domain: alfian-gading.my.id
+      records:
+        - lelang-fashion
+    databases:
+      mysql:
+        - pelelangan_produk_fashion
+  - name: location-based-presence-web
+    repo: location-based-presence-web
+    stack: laravel
+    networks:
+      - nginx_proxy_manager_network
+      - mysql_network
+    volumes:
+      - location_based_presence_web_storage:/var/www/html/storage
+    proxy:
+      domain: location-based-presence.alfian-gading.my.id
+      scheme: http
+      forward_host: location-based-presence-web
+      forward_port: 80
+      caching_enabled: true
+      websocket_support: false
+      cloudflare_flexible: true
+    dns:
+      domain: alfian-gading.my.id
+      records:
+        - location-based-presence
+    databases:
+      mysql:
+        - location_based_presence
