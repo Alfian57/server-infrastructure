@@ -35,6 +35,14 @@
     - { path: "{{ kisalora_backups_host }}", owner: "{{ kisalora_admin_user }}", group: "{{ kisalora_runtime_group }}", mode: "0750" }
     - { path: "{{ kisalora_secrets_host }}", owner: root, group: "{{ kisalora_runtime_gid }}", mode: "0750" }
 
+- name: kisalora-setup | Validate explicit confirmation before isolated database reset
+  ansible.builtin.assert:
+    that:
+      - confirm_destroy_data | default('no') == 'yes'
+    fail_msg: "Resetting the isolated Kisalora production database requires DESTROY_DATA=yes."
+    quiet: true
+  when: reset_database | default(false) | bool
+
 - name: kisalora-setup | Check whether initial production seed already completed
   ansible.builtin.stat:
     path: "{{ kisalora_operations_host }}/.seeded"
@@ -42,7 +50,11 @@
 
 - name: kisalora-setup | Record whether initial seed is required
   ansible.builtin.set_fact:
-    kisalora_needs_seed: "{{ not (kisalora_seed_marker.stat.exists | default(false)) }}"
+    kisalora_needs_seed: >-
+      {{
+        (reset_database | default(false) | bool)
+        or (not (kisalora_seed_marker.stat.exists | default(false)))
+      }}
 
 - name: kisalora-setup | Preserve running CI image SHA if already deployed on host
   ansible.builtin.command:
@@ -62,7 +74,9 @@
   register: kisalora_running_sha
   changed_when: false
   failed_when: false
-  when: not (kisalora_force_image_sha | default(false) | bool)
+  when:
+    - not (kisalora_force_image_sha | default(false) | bool)
+    - not (reset_database | default(false) | bool)
 
 - name: kisalora-setup | Set effective Kisalora image SHA without rolling back CI releases
   ansible.builtin.set_fact:
@@ -165,6 +179,45 @@
       - redis
     state: present
     wait: true
+
+- name: kisalora-setup | Stop web and worker containers before isolated database reset
+  community.docker.docker_compose_v2:
+    project_src: "{{ kisalora_install_dir }}"
+    services:
+      - web
+      - worker
+    state: stopped
+  when: reset_database | default(false) | bool
+
+- name: kisalora-setup | Reset isolated Kisalora database schemas for migrate fresh
+  ansible.builtin.command:
+    argv:
+      - docker
+      - exec
+      - kisalora-postgres
+      - psql
+      - -v
+      - ON_ERROR_STOP=1
+      - -U
+      - "{{ kisalora_postgres_user }}"
+      - -d
+      - "{{ kisalora_postgres_db }}"
+      - -c
+      - >-
+        SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '{{ kisalora_postgres_db }}' AND pid <> pg_backend_pid();
+        DROP SCHEMA IF EXISTS public CASCADE;
+        CREATE SCHEMA public;
+        GRANT ALL ON SCHEMA public TO "{{ kisalora_postgres_user }}";
+        DROP SCHEMA IF EXISTS drizzle CASCADE;
+        DROP SCHEMA IF EXISTS pgboss CASCADE;
+  when: reset_database | default(false) | bool
+  changed_when: true
+
+- name: kisalora-setup | Remove previous seed marker during isolated database reset
+  ansible.builtin.file:
+    path: "{{ kisalora_operations_host }}/.seeded"
+    state: absent
+  when: reset_database | default(false) | bool
 
 - name: kisalora-setup | Pull pinned database migration image
   ansible.builtin.command:

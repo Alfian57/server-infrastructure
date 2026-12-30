@@ -47,7 +47,7 @@ class CatalogTests(unittest.TestCase):
             'REDIS_REQUIRED=',
             'AI_PROVIDER_MODE=',
             'AI_LLM_PROVIDER_MODE=',
-            'DODO_PRODUCT_TOPUP_MEGA_TEST=',
+            'DODO_PAYMENTS_API_KEY_LIVE=',
             'DODO_PRODUCT_TOPUP_MEGA_LIVE=',
         ):
             self.assertIn(required,env_tpl)
@@ -55,6 +55,8 @@ class CatalogTests(unittest.TestCase):
             'FAL_KEY=','FAL_WEBHOOK_ENABLED=','OPENROUTER_API_KEY=',
             'ELEVENLABS_WEBHOOK_SECRET=','GOOGLE_APPLICATION_CREDENTIALS=',
             'VERTEX_MAX_JOB_MICRO_USD=','ALIBABA_MAX_JOB_MICRO_USD=',
+            'DODO_PAYMENTS_API_KEY_TEST=','DODO_BUSINESS_ID_TEST=',
+            'DODO_PRODUCT_SUB_STARTER_TEST=','DODO_PRODUCT_TOPUP_MEGA_TEST=',
             'DODO_PRODUCT_PASS_PROJECT_TEST=','IMPORT_PORTABLE_MAX_BYTES=',
         ):
             self.assertNotIn(obsolete,env_tpl)

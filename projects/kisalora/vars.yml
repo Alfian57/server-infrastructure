@@ -5,7 +5,7 @@ kisalora_domain: "kisalora.studio"
 kisalora_www_domain: "www.kisalora.studio"
 kisalora_app_url: "https://{{ kisalora_domain }}"
 kisalora_ghcr_repo: "alfian57/kisalora"
-kisalora_image_sha: "4918124c7cbdb4754c850b447c21bee4023eb03d"
+kisalora_image_sha: "043f8d968e7c71c22b31f822acf66050afd53d3c"
 
 kisalora_postgres_image: "postgres:17-alpine"
 kisalora_redis_image: "redis:7.4-alpine"
@@ -51,18 +51,6 @@ kisalora_payment_provider_mode: "off"
 kisalora_welcome_daily_grant_cap: "500"
 kisalora_referral_hold_days: "0"
 kisalora_log_level: "info"
-
-# Dodo Payments Test Product Catalog IDs
-kisalora_dodo_product_sub_starter_test: "pdt_0NutduwzBJluIU3NF4RMF"
-kisalora_dodo_product_sub_creator_test: "pdt_0Nutdv0RjXDRivHQqHH5v"
-kisalora_dodo_product_sub_studio_test: "pdt_0Nutdv3lxh8z9FWLPOKV2"
-kisalora_dodo_product_sub_starter_annual_test: "pdt_0Nutdv60xRc0CQDRgVqog"
-kisalora_dodo_product_sub_creator_annual_test: "pdt_0Nutdv8PpTUPRrObdRNaw"
-kisalora_dodo_product_sub_studio_annual_test: "pdt_0NutdvBraHziMXFm9Yh7O"
-kisalora_dodo_product_topup_small_test: "pdt_0NutdvEO0Fw8T9G8Ho0Av"
-kisalora_dodo_product_topup_medium_test: "pdt_0NutdvGwdKc2rwfWUnkYr"
-kisalora_dodo_product_topup_large_test: "pdt_0NutdvJLTxz3IY3vLLqf2"
-kisalora_dodo_product_topup_mega_test: "pdt_0NvBhpaShoJfzIUATSCGi"
 
 # Dodo Payments Live Product Catalog IDs (populate after Live approval)
 kisalora_dodo_product_sub_starter_live: ""
