@@ -93,7 +93,6 @@ services:
     networks:
       - kisalora_internal
 
-{% if kisalora_needs_seed | default(false) %}
   seed:
     image: ${KISALORA_DATABASE_IMAGE}
     profiles: ["maintenance"]
@@ -105,10 +104,6 @@ services:
         condition: service_healthy
     networks:
       - kisalora_internal
-    secrets:
-      - seed-creator-password
-      - seed-admin-password
-{% endif %}
 
   web:
     image: ${KISALORA_WEB_IMAGE}
@@ -259,11 +254,3 @@ networks:
     internal: true
   kisalora_egress:
     driver: bridge
-
-{% if kisalora_needs_seed | default(false) %}
-secrets:
-  seed-creator-password:
-    file: {{ kisalora_secrets_host }}/seed-creator-password
-  seed-admin-password:
-    file: {{ kisalora_secrets_host }}/seed-admin-password
-{% endif %}

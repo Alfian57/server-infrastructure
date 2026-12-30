@@ -73,19 +73,6 @@
         else kisalora_image_sha
       }}
 
-- name: kisalora-setup | Write protected one-off seed password files only before initial seed
-  ansible.builtin.copy:
-    content: "{{ item.value }}\n"
-    dest: "{{ kisalora_secrets_host }}/{{ item.name }}"
-    owner: root
-    group: "{{ kisalora_runtime_gid }}"
-    mode: "0640"
-  loop:
-    - { name: "seed-creator-password", value: "{{ vault_kisalora_seed_creator_password }}" }
-    - { name: "seed-admin-password", value: "{{ vault_kisalora_seed_admin_password }}" }
-  no_log: true
-  when: kisalora_needs_seed | bool
-
 - name: kisalora-setup | Render isolated Kisalora PostgreSQL environment file
   ansible.builtin.template:
     src: postgres.env.j2
