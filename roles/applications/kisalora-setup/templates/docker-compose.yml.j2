@@ -36,6 +36,52 @@ services:
       timeout: 3s
       retries: 12
 
+  redis:
+    image: {{ kisalora_redis_image }}
+    container_name: kisalora-redis
+    restart: unless-stopped
+    user: "999:999"
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        exec redis-server \
+          --requirepass "$$REDIS_PASSWORD" \
+          --maxmemory "{{ kisalora_redis_maxmemory }}" \
+          --maxmemory-policy allkeys-lru \
+          --save "" \
+          --appendonly no \
+          --tcp-keepalive 60 \
+          --timeout 300 \
+          --rename-command FLUSHALL "" \
+          --rename-command FLUSHDB "" \
+          --rename-command CONFIG "" \
+          --rename-command DEBUG "" \
+          --rename-command KEYS ""
+    env_file:
+      - redis.env
+    networks:
+      - kisalora_internal
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: {{ kisalora_redis_memory_limit }}
+    cpus: {{ kisalora_redis_cpu_limit }}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   migrate:
     image: ${KISALORA_DATABASE_IMAGE}
     profiles: ["maintenance"]
@@ -47,7 +93,6 @@ services:
     networks:
       - kisalora_internal
 
-{% if kisalora_needs_seed | default(false) %}
   seed:
     image: ${KISALORA_DATABASE_IMAGE}
     profiles: ["maintenance"]
@@ -59,10 +104,6 @@ services:
         condition: service_healthy
     networks:
       - kisalora_internal
-    secrets:
-      - seed-creator-password
-      - seed-admin-password
-{% endif %}
 
   web:
     image: ${KISALORA_WEB_IMAGE}
@@ -75,6 +116,8 @@ services:
       NODE_OPTIONS: "--max-old-space-size=448"
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     volumes:
       - type: bind
@@ -115,8 +158,11 @@ services:
       - .env
     environment:
       MAINTENANCE_GATE_FILE: /run/kisalora-ops/maintenance.gate
+      NODE_OPTIONS: "--max-old-space-size=320"
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     volumes:
       - type: bind
@@ -208,11 +254,3 @@ networks:
     internal: true
   kisalora_egress:
     driver: bridge
-
-{% if kisalora_needs_seed | default(false) %}
-secrets:
-  seed-creator-password:
-    file: {{ kisalora_secrets_host }}/seed-creator-password
-  seed-admin-password:
-    file: {{ kisalora_secrets_host }}/seed-admin-password
-{% endif %}

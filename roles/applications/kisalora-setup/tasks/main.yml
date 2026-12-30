@@ -5,8 +5,12 @@
       - kisalora_image_sha is regex('^[0-9a-f]{40}$')
       - vault_kisalora_postgres_password is defined
       - vault_kisalora_postgres_password | length >= 16
+      - vault_kisalora_redis_password is defined
+      - vault_kisalora_redis_password | length >= 16
       - vault_kisalora_better_auth_secret is defined
       - vault_kisalora_better_auth_secret | length >= 32
+      - vault_kisalora_secrets_encryption_key is defined
+      - vault_kisalora_secrets_encryption_key | length >= 32
       - vault_kisalora_cloudflare_tunnel_token is defined
       - vault_kisalora_cloudflare_tunnel_token | length >= 20
     fail_msg: "kisalora-setup requires a 40-char kisalora_image_sha and valid encrypted vault secrets."
@@ -25,6 +29,7 @@
     - { path: "{{ kisalora_storage_host }}", owner: "{{ kisalora_runtime_uid }}", group: "{{ kisalora_runtime_gid }}", mode: "0750" }
     - { path: "{{ kisalora_storage_host }}/users", owner: "{{ kisalora_runtime_uid }}", group: "{{ kisalora_runtime_gid }}", mode: "0750" }
     - { path: "{{ kisalora_storage_host }}/exports", owner: "{{ kisalora_runtime_uid }}", group: "{{ kisalora_runtime_gid }}", mode: "0750" }
+    - { path: "{{ kisalora_storage_host }}/templates", owner: "{{ kisalora_runtime_uid }}", group: "{{ kisalora_runtime_gid }}", mode: "0750" }
     - { path: "{{ kisalora_storage_host }}/scratch", owner: "{{ kisalora_runtime_uid }}", group: "{{ kisalora_runtime_gid }}", mode: "0750" }
     - { path: "{{ kisalora_operations_host }}", owner: root, group: "{{ kisalora_runtime_gid }}", mode: "0750" }
     - { path: "{{ kisalora_backups_host }}", owner: "{{ kisalora_admin_user }}", group: "{{ kisalora_runtime_group }}", mode: "0750" }
@@ -68,19 +73,6 @@
         else kisalora_image_sha
       }}
 
-- name: kisalora-setup | Write protected one-off seed password files only before initial seed
-  ansible.builtin.copy:
-    content: "{{ item.value }}\n"
-    dest: "{{ kisalora_secrets_host }}/{{ item.name }}"
-    owner: root
-    group: "{{ kisalora_runtime_gid }}"
-    mode: "0640"
-  loop:
-    - { name: "seed-creator-password", value: "{{ vault_kisalora_seed_creator_password }}" }
-    - { name: "seed-admin-password", value: "{{ vault_kisalora_seed_admin_password }}" }
-  no_log: true
-  when: kisalora_needs_seed | bool
-
 - name: kisalora-setup | Render isolated Kisalora PostgreSQL environment file
   ansible.builtin.template:
     src: postgres.env.j2
@@ -89,6 +81,16 @@
     group: "{{ kisalora_runtime_group }}"
     mode: "0600"
   register: kisalora_pg_env_render
+  no_log: true
+
+- name: kisalora-setup | Render isolated Kisalora Redis environment file
+  ansible.builtin.template:
+    src: redis.env.j2
+    dest: "{{ kisalora_install_dir }}/redis.env"
+    owner: "{{ kisalora_admin_user }}"
+    group: "{{ kisalora_runtime_group }}"
+    mode: "0600"
+  register: kisalora_redis_env_render
   no_log: true
 
 - name: kisalora-setup | Render isolated Kisalora Cloudflare Tunnel environment file
@@ -155,11 +157,12 @@
     - github_token is defined
     - github_token | length > 0
 
-- name: kisalora-setup | Start isolated PostgreSQL 17 container and wait until healthy
+- name: kisalora-setup | Start isolated PostgreSQL 17 and Redis 7.4 containers and wait until healthy
   community.docker.docker_compose_v2:
     project_src: "{{ kisalora_install_dir }}"
     services:
       - postgres
+      - redis
     state: present
     wait: true
 
@@ -220,14 +223,37 @@
     - seed-creator-password
     - seed-admin-password
 
-- name: kisalora-setup | Deploy isolated web, worker, internal nginx, and Cloudflare tunnel
+- name: kisalora-setup | Deploy isolated Redis, web, worker, internal nginx, and Cloudflare tunnel
   community.docker.docker_compose_v2:
     project_src: "{{ kisalora_install_dir }}"
     pull: missing
     remove_orphans: true
-    recreate: "{{ 'always' if (kisalora_env_render.changed or kisalora_pg_env_render.changed or kisalora_tunnel_env_render.changed or kisalora_nginx_render.changed or kisalora_compose_render.changed) else 'auto' }}"
+    recreate: >-
+      {{
+        'always'
+        if (
+          kisalora_env_render.changed
+          or kisalora_pg_env_render.changed
+          or kisalora_redis_env_render.changed
+          or kisalora_tunnel_env_render.changed
+          or kisalora_nginx_render.changed
+          or kisalora_compose_render.changed
+        )
+        else 'auto'
+      }}
     state: present
     wait: true
+
+- name: kisalora-setup | Verify isolated Redis 7.4 accepts authenticated ping
+  ansible.builtin.command:
+    argv:
+      - docker
+      - exec
+      - kisalora-redis
+      - /bin/sh
+      - -ec
+      - 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli ping | grep -q PONG'
+  changed_when: false
 
 - name: kisalora-setup | Verify internal Kisalora /readyz endpoint returns HTTP 200
   ansible.builtin.command:

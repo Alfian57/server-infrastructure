@@ -65,10 +65,10 @@ jobs:
       DESTROY_DATA: ${{ inputs.destroy_data }}
       EXPECTED_HOST_FINGERPRINT: ${{ inputs.expected_host_fingerprint }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Prepare controller
@@ -77,9 +77,10 @@ jobs:
           pip install 'ansible==12.1.0' 'PyYAML==6.0.3'
           ansible-galaxy collection install -r requirements.yml
           umask 077
-          printf '%s\n' "$VAULT_PASSWORD" > .vault_pass
-          printf '%s\n' "$VPS_KEY" > "$RUNNER_TEMP/vps-key"
-          printf '%s\n' "$VPS_KNOWN_HOSTS" > "$RUNNER_TEMP/vps-known-hosts"
+          printf '%s\n' "$VAULT_PASSWORD" | tr -d '\r' > .vault_pass
+          printf '%s\n' "$VPS_KEY" | tr -d '\r' > "$RUNNER_TEMP/vps-key"
+          printf '%s\n' "$VPS_KNOWN_HOSTS" | tr -d '\r' > "$RUNNER_TEMP/vps-known-hosts"
+          chmod 600 .vault_pass "$RUNNER_TEMP/vps-key" "$RUNNER_TEMP/vps-known-hosts"
           export VPS_KEY_PATH="$RUNNER_TEMP/vps-key"
           python - <<'PY'
           import json,os
@@ -91,7 +92,7 @@ jobs:
           PY
           echo "ANSIBLE_INVENTORY=$GITHUB_WORKSPACE/inventory/hosts.json" >> "$GITHUB_ENV"
           echo "VPS_KNOWN_HOSTS_FILE=$RUNNER_TEMP/vps-known-hosts" >> "$GITHUB_ENV"
-          ssh_args="-F /dev/null -o StrictHostKeyChecking=yes -o ControlMaster=auto -o ControlPersist=60s"
+          ssh_args="-F /dev/null -o StrictHostKeyChecking=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o ControlMaster=auto -o ControlPersist=60s"
           ssh_args+=" -o ControlPath=$RUNNER_TEMP/infra-%C -o UserKnownHostsFile=$RUNNER_TEMP/vps-known-hosts"
           printf 'ANSIBLE_SSH_ARGS=%s\n' "$ssh_args" >> "$GITHUB_ENV"
       - name: Read-only preflight
@@ -100,6 +101,7 @@ jobs:
           set -euo pipefail
           ssh -F /dev/null -i "$RUNNER_TEMP/vps-key" -p "${VPS_SSH_PORT:-22}" \
             -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=20 \
             -o UserKnownHostsFile="$RUNNER_TEMP/vps-known-hosts" "$VPS_USER@$VPS_HOST" \
             'sudo -n python3 -' < roles/common/files/inspect-host.py
       - name: Verify the requested VPS host fingerprint
@@ -116,7 +118,7 @@ jobs:
           echo "VPS ED25519 fingerprint verified: $fingerprint"
       - name: Upload the verified public host key
         if: inputs.operation == 'refresh-host-key'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: verified-vps-known-hosts
           path: ${{ runner.temp }}/verified-vps-known-hosts
@@ -169,7 +171,7 @@ jobs:
         run: make infra ACTION=preflight
       - name: Upload credential-free runtime reports
         if: always() && (inputs.operation == 'rollout' || inputs.operation == 'resume-rollout')
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: runtime-reports
           path: ${{ runner.temp }}/vps-preflight-*.json

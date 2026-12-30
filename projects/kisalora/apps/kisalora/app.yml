@@ -16,3 +16,11 @@ build:
   workflow: release-images.yml
 env_contract:
   required: false
+ci:
+  inherit_defaults: false
+  secrets:
+    KISALORA_DEPLOY_HOST: {source: manual, environment: production}
+    KISALORA_DEPLOY_PORT: {source: manual, environment: production}
+    KISALORA_DEPLOY_USER: {source: manual, environment: production}
+    KISALORA_DEPLOY_SSH_KEY: {source: manual, environment: production}
+    KISALORA_DEPLOY_KNOWN_HOSTS: {source: manual, environment: production}
