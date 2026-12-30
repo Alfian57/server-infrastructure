@@ -7,7 +7,9 @@
 
 - name: Preflight and reset one application's databases when explicitly requested
   ansible.builtin.include_tasks: reset-database.yml
-  when: reset_database | default(false) | bool
+  when:
+    - reset_database | default(false) | bool
+    - (run_apps | length == 0) or (run_apps[0].deployment | default('') != 'kisalora')
 
 - name: Provision only selected application databases
   ansible.builtin.command:

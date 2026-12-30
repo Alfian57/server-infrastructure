@@ -45,14 +45,20 @@ class CatalogTests(unittest.TestCase):
             'CACHE_BACKEND=',
             'REDIS_URL=',
             'REDIS_REQUIRED=',
-            'ELEVENLABS_WEBHOOK_ENABLED=',
-            'VERTEX_MAX_JOB_MICRO_USD=',
-            'ALIBABA_MAX_JOB_MICRO_USD=',
-            'DODO_PRODUCT_TOPUP_MEGA_TEST=',
+            'AI_PROVIDER_MODE=',
+            'AI_LLM_PROVIDER_MODE=',
+            'DODO_PAYMENTS_API_KEY_LIVE=',
             'DODO_PRODUCT_TOPUP_MEGA_LIVE=',
         ):
             self.assertIn(required,env_tpl)
-        for obsolete in ('FAL_KEY=','FAL_WEBHOOK_ENABLED=','OPENROUTER_API_KEY=','DODO_PRODUCT_PASS_PROJECT_TEST=','IMPORT_PORTABLE_MAX_BYTES='):
+        for obsolete in (
+            'FAL_KEY=','FAL_WEBHOOK_ENABLED=','OPENROUTER_API_KEY=',
+            'ELEVENLABS_WEBHOOK_SECRET=','GOOGLE_APPLICATION_CREDENTIALS=',
+            'VERTEX_MAX_JOB_MICRO_USD=','ALIBABA_MAX_JOB_MICRO_USD=',
+            'DODO_PAYMENTS_API_KEY_TEST=','DODO_BUSINESS_ID_TEST=',
+            'DODO_PRODUCT_SUB_STARTER_TEST=','DODO_PRODUCT_TOPUP_MEGA_TEST=',
+            'DODO_PRODUCT_PASS_PROJECT_TEST=','IMPORT_PORTABLE_MAX_BYTES=',
+        ):
             self.assertNotIn(obsolete,env_tpl)
         self.assertIn('container_name: kisalora-redis',compose_tpl)
         self.assertIn('--maxmemory-policy allkeys-lru',compose_tpl)

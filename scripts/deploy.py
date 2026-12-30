@@ -55,7 +55,7 @@ def run(args) -> int:
             app = selected[0]
             if app.get('production') is not False and not args.destroy_data:
                 raise ValueError('reset-db is allowed only for production: false applications unless DESTROY_DATA=yes is provided')
-            if not app.get('databases'):
+            if not app.get('databases') and app.get('deployment') != 'kisalora':
                 raise ValueError('reset-db requires an application with declared databases')
         group = selected[0]['group']
     else:
