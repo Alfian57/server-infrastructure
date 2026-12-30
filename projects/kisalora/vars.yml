@@ -5,7 +5,7 @@ kisalora_domain: "kisalora.studio"
 kisalora_www_domain: "www.kisalora.studio"
 kisalora_app_url: "https://{{ kisalora_domain }}"
 kisalora_ghcr_repo: "alfian57/kisalora"
-kisalora_image_sha: "043f8d968e7c71c22b31f822acf66050afd53d3c"
+kisalora_image_sha: "a5d394bb8bc546a87e16c7fadf8fda89a354f750"
 
 kisalora_postgres_image: "postgres:17-alpine"
 kisalora_redis_image: "redis:7.4-alpine"
@@ -45,6 +45,8 @@ kisalora_mail_from: "no-reply@{{ kisalora_domain }}"
 # (ElevenLabs, Google Vertex AI, Alibaba Model Studio) are managed in Admin > AI Providers using SECRETS_ENCRYPTION_KEY.
 kisalora_ai_provider_mode: "off"
 kisalora_ai_llm_provider_mode: "mock"
+kisalora_dodo_moderation_mode: "off"
+kisalora_dodo_restricted_media_approved: "false"
 
 # Growth, billing & logging controls
 kisalora_payment_provider_mode: "off"
@@ -52,17 +54,17 @@ kisalora_welcome_daily_grant_cap: "500"
 kisalora_referral_hold_days: "0"
 kisalora_log_level: "info"
 
-# Dodo Payments Live Product Catalog IDs (populate after Live approval)
-kisalora_dodo_product_sub_starter_live: ""
-kisalora_dodo_product_sub_creator_live: ""
-kisalora_dodo_product_sub_studio_live: ""
-kisalora_dodo_product_sub_starter_annual_live: ""
-kisalora_dodo_product_sub_creator_annual_live: ""
-kisalora_dodo_product_sub_studio_annual_live: ""
-kisalora_dodo_product_topup_small_live: ""
-kisalora_dodo_product_topup_medium_live: ""
-kisalora_dodo_product_topup_large_live: ""
-kisalora_dodo_product_topup_mega_live: ""
+# Dodo Payments Live Product Catalog IDs (checkout stays off until Live approval)
+kisalora_dodo_product_sub_starter_live: "pdt_0NvDnuJ39p3puVwct2HRQ"
+kisalora_dodo_product_sub_creator_live: "pdt_0NvDnuNBzMbweFL9VRMQt"
+kisalora_dodo_product_sub_studio_live: "pdt_0NvDnuQEtRvpiOKex68uE"
+kisalora_dodo_product_sub_starter_annual_live: "pdt_0NvDnuKh9qTCYYyqDVQSs"
+kisalora_dodo_product_sub_creator_annual_live: "pdt_0NvDnuOjCyhHJGvXczJd6"
+kisalora_dodo_product_sub_studio_annual_live: "pdt_0NvDnuRnYpeGraktQJ1Pp"
+kisalora_dodo_product_topup_small_live: "pdt_0NvDo7nJqaDYdspx0LTr8"
+kisalora_dodo_product_topup_medium_live: "pdt_0NvDo7pG06o6MJvRc0rs8"
+kisalora_dodo_product_topup_large_live: "pdt_0NvDo7rNRqEtD8nntimYJ"
+kisalora_dodo_product_topup_mega_live: "pdt_0NvDo7spKDfkkxdyOXLFc"
 
 # Strict memory caps for shared 6 GB portfolio VPS
 kisalora_postgres_memory_limit: "384m"
