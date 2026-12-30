@@ -34,6 +34,34 @@ class CatalogTests(unittest.TestCase):
         paths=[str(call.args[0].relative_to(ROOT)) for call in reader.call_args_list]
         self.assertTrue(all(p=='projects/index.yml' or p.startswith('projects/kisalora/') for p in paths))
 
+    def test_kisalora_templates_support_redis_encryption_and_multi_provider_platform(self):
+        role_tpl=ROOT/'roles/applications/kisalora-setup/templates'
+        env_tpl=(role_tpl/'.env.j2').read_text(encoding='utf-8')
+        compose_tpl=(role_tpl/'docker-compose.yml.j2').read_text(encoding='utf-8')
+        nginx_tpl=(role_tpl/'nginx-internal.conf.j2').read_text(encoding='utf-8')
+        for required in (
+            'TZ=',
+            'SECRETS_ENCRYPTION_KEY=',
+            'CACHE_BACKEND=',
+            'REDIS_URL=',
+            'REDIS_REQUIRED=',
+            'ELEVENLABS_WEBHOOK_ENABLED=',
+            'VERTEX_MAX_JOB_MICRO_USD=',
+            'ALIBABA_MAX_JOB_MICRO_USD=',
+            'DODO_PRODUCT_TOPUP_MEGA_TEST=',
+            'DODO_PRODUCT_TOPUP_MEGA_LIVE=',
+        ):
+            self.assertIn(required,env_tpl)
+        for obsolete in ('FAL_KEY=','FAL_WEBHOOK_ENABLED=','OPENROUTER_API_KEY=','DODO_PRODUCT_PASS_PROJECT_TEST=','IMPORT_PORTABLE_MAX_BYTES='):
+            self.assertNotIn(obsolete,env_tpl)
+        self.assertIn('container_name: kisalora-redis',compose_tpl)
+        self.assertIn('--maxmemory-policy allkeys-lru',compose_tpl)
+        self.assertIn('--save ""',compose_tpl)
+        self.assertIn('--appendonly no',compose_tpl)
+        self.assertIn('redis.env',compose_tpl)
+        self.assertIn('proxy_set_header CF-Connecting-IP $remote_addr;',nginx_tpl)
+        self.assertIn('real_ip_header CF-Connecting-IP;',nginx_tpl)
+
     def test_catalog_production_status_is_independent_from_runtime_environment(self):
         original=catalog.read
         def nonproduction_catalog(path):

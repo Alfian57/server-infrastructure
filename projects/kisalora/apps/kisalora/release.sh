@@ -43,7 +43,7 @@ fi
 cd "$APP_DIR"
 
 # Pre-migration local safety dump (retains latest single dump to save portfolio VPS disk)
-docker exec kisalora-postgres sh -ec 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' > /srv/kisalora/backups/pre-release-latest.dump
+docker exec kisalora-postgres sh -ec 'pg_dump -Fc --no-owner --no-privileges -U "$POSTGRES_USER" "$POSTGRES_DB"' > /srv/kisalora/backups/pre-release-latest.dump
 chmod 600 /srv/kisalora/backups/pre-release-latest.dump
 
 sed -i \
@@ -52,6 +52,7 @@ sed -i \
   -e "s|^KISALORA_DATABASE_IMAGE=.*|KISALORA_DATABASE_IMAGE=ghcr.io/alfian57/kisalora/kisalora-database:${RELEASE_SHA}|" \
   .env
 
+docker compose up -d --wait postgres redis
 docker compose --profile maintenance pull migrate
 docker compose pull web worker
 docker compose --profile maintenance run --rm migrate
@@ -60,11 +61,11 @@ if [[ "$RUN_SEED" == "true" ]]; then
   docker compose --profile maintenance run --rm seed
 fi
 
-docker compose up -d --pull never --wait web worker nginx tunnel
+docker compose up -d --pull never --wait redis web worker nginx tunnel
 
 for _ in $(seq 1 20); do
-  if docker exec kisalora-web node -e "fetch('http://127.0.0.1:3000/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"; then
-    echo "Kisalora release ${RELEASE_SHA} is live and ready."
+  if READY_BODY="$(docker exec kisalora-web node -e "fetch('http://127.0.0.1:3000/readyz').then(async r=>{const t=await r.text();process.stdout.write(t);process.exit(r.ok?0:1)}).catch(()=>process.exit(1))")"; then
+    echo "Kisalora release ${RELEASE_SHA} is live and ready (${READY_BODY})."
     exit 0
   fi
   sleep 3

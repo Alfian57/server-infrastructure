@@ -1,17 +1,27 @@
 ---
 kisalora_env: "production"
+kisalora_tz: "Asia/Jakarta"
 kisalora_domain: "kisalora.studio"
 kisalora_www_domain: "www.kisalora.studio"
 kisalora_app_url: "https://{{ kisalora_domain }}"
 kisalora_ghcr_repo: "alfian57/kisalora"
-kisalora_image_sha: "bf8bfa67a8c8296dfb2f68c17eaae6d41c09250a"
+kisalora_image_sha: "36f1c1298d09ef988c0e5e8141dca41043d23257"
 
 kisalora_postgres_image: "postgres:17-alpine"
+kisalora_redis_image: "redis:7.4-alpine"
 kisalora_nginx_image: "nginx:1.28-alpine"
 kisalora_cloudflared_image: "cloudflare/cloudflared:2025.2.1"
 
 kisalora_postgres_db: "kisalora"
 kisalora_postgres_user: "kisalora"
+
+# Isolated Redis 7.4 (strictly ephemeral fail-open cache, rate limiter & invalidation)
+kisalora_cache_backend: "redis"
+kisalora_redis_maxmemory: "96mb"
+kisalora_redis_key_prefix: ""
+kisalora_redis_required: "false"
+kisalora_redis_connect_timeout_ms: "2000"
+kisalora_redis_command_timeout_ms: "300"
 
 # Storage: switches automatically to S3 once kisalora_s3_bucket is populated;
 # falls back to disk-capped local storage (512 MB) only during initial bootstrap without S3 credentials.
@@ -21,22 +31,37 @@ kisalora_s3_bucket: ""
 kisalora_s3_force_path_style: "true"
 kisalora_storage_max_disk_bytes: "536870912"
 kisalora_storage_min_free_bytes: "536870912"
-kisalora_import_portable_max_bytes: "95000000"
+kisalora_local_media_accel_redirect: ""
 
 # External Authenticated SMTP (Resend default; vendor-agnostic)
 kisalora_mail_transport: "smtp"
 kisalora_smtp_host: "smtp.resend.com"
 kisalora_smtp_port: 465
 kisalora_smtp_secure: "true"
-kisalora_smtp_require_tls: "true"
+kisalora_smtp_require_tls: ""
 kisalora_mail_from: "no-reply@{{ kisalora_domain }}"
 
-# Provider modes disabled until owner activates keys
+# Multi-provider AI controls, budgets & webhooks
+# Encrypted provider API keys / GCP service accounts are managed via Admin > AI Providers using SECRETS_ENCRYPTION_KEY.
 kisalora_ai_provider_mode: "off"
 kisalora_ai_llm_provider_mode: "mock"
+kisalora_ai_enabled_models: ""
+kisalora_ai_max_job_micro_usd: ""
+kisalora_ai_vision_cost_micro_usd: ""
+kisalora_elevenlabs_webhook_enabled: "false"
+kisalora_elevenlabs_max_job_micro_usd: "5000000"
+kisalora_elevenlabs_daily_budget_micro_usd: "25000000"
+kisalora_elevenlabs_monthly_budget_micro_usd: "200000000"
+kisalora_google_application_credentials: ""
+kisalora_vertex_max_job_micro_usd: "5000000"
+kisalora_vertex_daily_budget_micro_usd: "25000000"
+kisalora_vertex_monthly_budget_micro_usd: "300000000"
+kisalora_alibaba_max_job_micro_usd: "5000000"
+kisalora_alibaba_daily_budget_micro_usd: "25000000"
+kisalora_alibaba_monthly_budget_micro_usd: "300000000"
+
+# Growth, billing & logging controls
 kisalora_payment_provider_mode: "off"
-kisalora_fal_webhook_enabled: "false"
-kisalora_fal_tts_voice_id: "Rachel"
 kisalora_welcome_daily_grant_cap: "500"
 kisalora_referral_hold_days: "0"
 kisalora_log_level: "info"
@@ -51,11 +76,25 @@ kisalora_dodo_product_sub_studio_annual_test: "pdt_0NutdvBraHziMXFm9Yh7O"
 kisalora_dodo_product_topup_small_test: "pdt_0NutdvEO0Fw8T9G8Ho0Av"
 kisalora_dodo_product_topup_medium_test: "pdt_0NutdvGwdKc2rwfWUnkYr"
 kisalora_dodo_product_topup_large_test: "pdt_0NutdvJLTxz3IY3vLLqf2"
-kisalora_dodo_product_pass_project_test: "pdt_0Nuukj0uxtNVyLwsTnpBJ"
+kisalora_dodo_product_topup_mega_test: "pdt_0NvBhpaShoJfzIUATSCGi"
+
+# Dodo Payments Live Product Catalog IDs (populate after Live approval)
+kisalora_dodo_product_sub_starter_live: ""
+kisalora_dodo_product_sub_creator_live: ""
+kisalora_dodo_product_sub_studio_live: ""
+kisalora_dodo_product_sub_starter_annual_live: ""
+kisalora_dodo_product_sub_creator_annual_live: ""
+kisalora_dodo_product_sub_studio_annual_live: ""
+kisalora_dodo_product_topup_small_live: ""
+kisalora_dodo_product_topup_medium_live: ""
+kisalora_dodo_product_topup_large_live: ""
+kisalora_dodo_product_topup_mega_live: ""
 
 # Strict memory caps for shared 6 GB portfolio VPS
 kisalora_postgres_memory_limit: "384m"
 kisalora_postgres_cpu_limit: "0.75"
+kisalora_redis_memory_limit: "160m"
+kisalora_redis_cpu_limit: "0.25"
 kisalora_web_memory_limit: "640m"
 kisalora_web_cpu_limit: "1.0"
 kisalora_worker_memory_limit: "768m"
