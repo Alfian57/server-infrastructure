@@ -47,6 +47,8 @@ class CatalogTests(unittest.TestCase):
             'REDIS_REQUIRED=',
             'AI_PROVIDER_MODE=',
             'AI_LLM_PROVIDER_MODE=',
+            'DODO_MODERATION_MODE=',
+            'DODO_RESTRICTED_MEDIA_APPROVED=',
             'DODO_PAYMENTS_API_KEY_LIVE=',
             'DODO_PRODUCT_TOPUP_MEGA_LIVE=',
         ):
