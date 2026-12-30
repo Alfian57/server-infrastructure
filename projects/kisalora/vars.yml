@@ -5,7 +5,7 @@ kisalora_domain: "kisalora.studio"
 kisalora_www_domain: "www.kisalora.studio"
 kisalora_app_url: "https://{{ kisalora_domain }}"
 kisalora_ghcr_repo: "alfian57/kisalora"
-kisalora_image_sha: "36f1c1298d09ef988c0e5e8141dca41043d23257"
+kisalora_image_sha: "4918124c7cbdb4754c850b447c21bee4023eb03d"
 
 kisalora_postgres_image: "postgres:17-alpine"
 kisalora_redis_image: "redis:7.4-alpine"
@@ -23,11 +23,10 @@ kisalora_redis_required: "false"
 kisalora_redis_connect_timeout_ms: "2000"
 kisalora_redis_command_timeout_ms: "300"
 
-# Storage: switches automatically to S3 once kisalora_s3_bucket is populated;
-# falls back to disk-capped local storage (512 MB) only during initial bootstrap without S3 credentials.
-kisalora_s3_endpoint: ""
-kisalora_s3_region: "us-east-1"
-kisalora_s3_bucket: ""
+# Storage: Cloudflare R2 private media bucket (switches to S3 automatically since bucket is populated)
+kisalora_s3_endpoint: "https://{{ vault_kisalora_cloudflare_account_id }}.r2.cloudflarestorage.com"
+kisalora_s3_region: "auto"
+kisalora_s3_bucket: "kisalora-media-prod"
 kisalora_s3_force_path_style: "true"
 kisalora_storage_max_disk_bytes: "536870912"
 kisalora_storage_min_free_bytes: "536870912"
