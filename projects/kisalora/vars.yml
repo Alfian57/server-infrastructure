@@ -40,24 +40,11 @@ kisalora_smtp_secure: "true"
 kisalora_smtp_require_tls: ""
 kisalora_mail_from: "no-reply@{{ kisalora_domain }}"
 
-# Multi-provider AI controls, budgets & webhooks
-# Encrypted provider API keys / GCP service accounts are managed via Admin > AI Providers using SECRETS_ENCRYPTION_KEY.
+# AI Provider Master Switches
+# Provider API keys, GCP service accounts, regions, model catalog, and per-provider budgets
+# (ElevenLabs, Google Vertex AI, Alibaba Model Studio) are managed in Admin > AI Providers using SECRETS_ENCRYPTION_KEY.
 kisalora_ai_provider_mode: "off"
 kisalora_ai_llm_provider_mode: "mock"
-kisalora_ai_enabled_models: ""
-kisalora_ai_max_job_micro_usd: ""
-kisalora_ai_vision_cost_micro_usd: ""
-kisalora_elevenlabs_webhook_enabled: "false"
-kisalora_elevenlabs_max_job_micro_usd: "5000000"
-kisalora_elevenlabs_daily_budget_micro_usd: "25000000"
-kisalora_elevenlabs_monthly_budget_micro_usd: "200000000"
-kisalora_google_application_credentials: ""
-kisalora_vertex_max_job_micro_usd: "5000000"
-kisalora_vertex_daily_budget_micro_usd: "25000000"
-kisalora_vertex_monthly_budget_micro_usd: "300000000"
-kisalora_alibaba_max_job_micro_usd: "5000000"
-kisalora_alibaba_daily_budget_micro_usd: "25000000"
-kisalora_alibaba_monthly_budget_micro_usd: "300000000"
 
 # Growth, billing & logging controls
 kisalora_payment_provider_mode: "off"
