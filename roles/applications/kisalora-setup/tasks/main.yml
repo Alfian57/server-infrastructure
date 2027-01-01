@@ -25,7 +25,7 @@
     mode: "{{ item.mode }}"
   loop:
     - { path: "{{ kisalora_install_dir }}", owner: "{{ kisalora_admin_user }}", group: "{{ kisalora_runtime_group }}", mode: "0750" }
-    - { path: "{{ kisalora_host_root }}", owner: root, group: "{{ kisalora_runtime_gid }}", mode: "0750" }
+    - { path: "{{ kisalora_host_root }}", owner: root, group: "{{ kisalora_runtime_gid }}", mode: "0751" }
     - { path: "{{ kisalora_storage_host }}", owner: "{{ kisalora_runtime_uid }}", group: "{{ kisalora_runtime_gid }}", mode: "0750" }
     - { path: "{{ kisalora_storage_host }}/users", owner: "{{ kisalora_runtime_uid }}", group: "{{ kisalora_runtime_gid }}", mode: "0750" }
     - { path: "{{ kisalora_storage_host }}/exports", owner: "{{ kisalora_runtime_uid }}", group: "{{ kisalora_runtime_gid }}", mode: "0750" }
@@ -230,6 +230,10 @@
       - maintenance
       - pull
       - migrate
+  register: kisalora_pull_migrate
+  changed_when: >-
+    'downloaded' in (kisalora_pull_migrate.stdout | default('') | lower)
+    or 'pulled' in (kisalora_pull_migrate.stdout | default('') | lower)
 
 - name: kisalora-setup | Run idempotent Drizzle migrations
   ansible.builtin.command:
@@ -244,6 +248,7 @@
       - --rm
       - migrate
   register: kisalora_migration_result
+  changed_when: "'applied' in (kisalora_migration_result.stdout | default('') | lower)"
 
 - name: kisalora-setup | Run one-time production seed on fresh database
   ansible.builtin.command:
@@ -257,6 +262,8 @@
       - run
       - --rm
       - seed
+  register: kisalora_seed_result
+  changed_when: kisalora_seed_result.rc == 0
   when: kisalora_needs_seed | bool
 
 - name: kisalora-setup | Record one-time seed completion marker
