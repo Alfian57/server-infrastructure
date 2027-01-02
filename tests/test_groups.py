@@ -67,8 +67,12 @@ class CatalogTests(unittest.TestCase):
         self.assertIn('--save ""',compose_tpl)
         self.assertIn('--appendonly no',compose_tpl)
         self.assertIn('redis.env',compose_tpl)
+        self.assertIn('--max-old-space-size=384',compose_tpl)
         self.assertIn('proxy_set_header CF-Connecting-IP $remote_addr;',nginx_tpl)
         self.assertIn('real_ip_header CF-Connecting-IP;',nginx_tpl)
+        self.assertIn('proxy_read_timeout 180s;',nginx_tpl)
+        self.assertIn('nle-export',nginx_tpl)
+        self.assertIn('seamless-loop',nginx_tpl)
 
     def test_catalog_production_status_is_independent_from_runtime_environment(self):
         original=catalog.read

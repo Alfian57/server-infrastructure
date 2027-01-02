@@ -113,7 +113,7 @@ services:
       - .env
     environment:
       MAINTENANCE_GATE_FILE: /run/kisalora-ops/maintenance.gate
-      NODE_OPTIONS: "--max-old-space-size=448"
+      NODE_OPTIONS: "--max-old-space-size=384"
     depends_on:
       postgres:
         condition: service_healthy
